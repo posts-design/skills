@@ -1,0 +1,194 @@
+<!doctype html>
+<!--
+  x-strips template. One file, no build step, no network needed.
+  Edit SET below, put your pictures next to this file, then render with render.mjs
+  (or any browser screenshot, see SKILL.md).
+
+  Views (add to the URL):
+    (none)        every strip side by side at full size, for editing
+    ?strip=3      strip 3 alone, sized exactly for a screenshot (319 x 1998 CSS px)
+    ?view=feed    the row as a phone shows it in the feed, to judge it small
+  The default view holds both: each strip as #s01, #s02 ... and the feed as #feed, so a
+  screenshot tool that captures one element can take every picture from this one page.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>x-strips</title>
+<!-- Default type: Inter and JetBrains Mono (both free, OFL). Needs a network connection while rendering;
+     offline, or for your brand's type, use @font-face below with font files beside this page. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=block">
+<style>
+/* Your brand's fonts: drop the files next to this page and uncomment.
+@font-face{font-family:Brand;font-weight:400;src:url(Brand-Regular.woff2)}
+@font-face{font-family:Brand;font-weight:600;src:url(Brand-SemiBold.woff2)}
+*/
+:root{
+  --sans: Brand, Inter, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#777;font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.row{display:flex;gap:40px;padding:40px;width:max-content}
+body.one .row{padding:0;gap:0}
+
+/* One strip: 319 x 1998 CSS px, exported at 2x = 638 x 3996 (1 : 6.26). */
+.s{width:319px;height:1998px;padding:26px 20px 24px;display:flex;flex-direction:column;
+   background:var(--bg);color:var(--fg);overflow:hidden;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;height:24px}
+.num{font:500 14px/1 var(--mono);letter-spacing:.04em}
+.tag{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;
+     color:var(--bg);background:var(--fg);padding:6px 9px 5px;border-radius:99px}
+.icon{width:52px;height:52px;border-radius:13px;margin-top:30px;display:block;object-fit:cover;
+      outline:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
+h1{font:600 40px/1.12 var(--sans);letter-spacing:-.035em;margin-top:18px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.line{font:400 17px/1.36 var(--sans);color:var(--mu);margin-top:12px;letter-spacing:-.008em;height:70px;overflow:hidden}
+
+/* The picture: about a third of the strip. Two shapes. */
+.pic{margin-top:22px;height:840px;display:flex;flex-direction:column;align-items:center}
+.phone{width:299px;border-radius:42px;padding:7px;background:var(--bezel);
+       box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 18%,transparent)}
+.phone img{display:block;width:285px;height:800px;border-radius:35px;object-fit:cover;object-position:top}
+.frame{width:279px;height:800px;border-radius:14px;overflow:hidden;
+       outline:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.credit{margin-top:13px;font:500 12px/1 var(--mono);letter-spacing:.02em;color:var(--mu);
+        max-width:299px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.lab{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+/* Fixed heights on every block below the picture, and the spare height shared evenly between them
+   (margin-top:auto), so the row lines up and no strip ends in an empty band. */
+.say{margin-top:auto;height:212px}
+.say p{font:600 39px/1.06 var(--sans);letter-spacing:-.035em;margin-top:16px;text-wrap:balance}
+.list{margin-top:auto;height:290px}
+.list ol{list-style:none;margin-top:8px}
+.list li{display:flex;gap:12px;padding:19px 0;font:400 20px/1.3 var(--sans);letter-spacing:-.008em;
+         border-top:1px solid color-mix(in srgb,var(--fg) 13%,transparent)}
+.list li:first-child{border-top:0}
+.list li b{flex:none;width:23px;height:23px;border-radius:6px;font:500 10.5px/23px var(--mono);
+           text-align:center;color:var(--mu);outline:1px solid color-mix(in srgb,var(--fg) 22%,transparent)}
+.list li.key{font-weight:600}
+.meta{margin-top:auto;height:112px;padding-top:22px;border-top:1px solid color-mix(in srgb,var(--fg) 13%,transparent);
+      display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.meta p{font:500 15.5px/1.35 var(--sans);margin-top:10px;letter-spacing:-.005em}
+.foot{margin-top:40px;display:flex;justify-content:space-between;align-items:center;
+      font:400 15px/1 var(--sans);letter-spacing:-.01em}
+.foot img{height:24px;width:auto;display:block}
+/* Text that runs past its block is outlined in red, so it shows in any screenshot. */
+.over{outline:3px solid #e5484d;outline-offset:2px}
+
+/* Feed view: a 390 px phone column, the row at the width X gives each image. */
+body.feed{background:#000;padding:40px}
+.phonecol{width:390px;background:var(--feedbg,#000);color:#e7e9ea;padding:14px 16px;border-radius:24px;
+          font:15px/1.3 system-ui,sans-serif}
+.phonecol .who{font-weight:700}.phonecol .who span{color:#71767b;font-weight:400}
+.phonecol .cap{margin:4px 0 10px;white-space:pre-wrap}
+.ribbon{display:flex;gap:2px;overflow:hidden;border-radius:16px;width:calc(390px - 32px)}
+.ribbon .cell{flex:none;width:80px;height:501px;overflow:hidden}
+.ribbon .cell .s{transform:scale(.2508);transform-origin:0 0} /* 80 / 319: each strip about 80 px wide in the feed */
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<script>
+/* ---------------------------------------------------------------------------
+   Edit this. Every strip has the same blocks at the same heights; leave a
+   block empty ('' or []) to hide it on every strip, not just one.
+--------------------------------------------------------------------------- */
+const SET = {
+  // All light or all dark, never mixed. Two close tones alternating give the row rhythm.
+  grounds: ['#f2f1ed', '#e5e4df'],     // dark: ['#0f0f0e', '#1a1a19']
+  fg: '#111110', mu: '#62615c', bezel: '#d9d8d2',   // dark: fg '#f4f3ef', mu '#a3a29c', bezel '#3a3a37'
+  statementLabel: 'Use it when',
+  listLabel: 'What you get',
+  metaLabels: ['Pricing', 'Skip for'],
+  footer: { mark: '', text: 'yourbrand.com' },   // mark: path to your logo file (SVG or PNG), or ''
+  caption: 'The lead post, as you will post it, for the feed view.',
+  handle: 'Your Name', at: '@you',
+  strips: [
+    {
+      tag: 'App UI',
+      icon: 'img/icon-01.png',            // optional: a real app or site icon
+      name: 'Product name',
+      line: 'What it is, in one plain sentence.',
+      picture: { kind: 'phone', src: 'img/01.jpg' },   // kind: 'phone' (a phone-width capture) or 'frame' (any real picture)
+      credit: 'product.com',              // where the picture comes from: a domain or @handle
+      statement: 'You want the one line to remember.',   // a full sentence, capital first, under ~50 characters
+      list: ['First fact, checked today', 'Second fact', 'Third fact', 'Fourth fact'],  // ~26 characters a row, ~23 for the bold one
+      key: 0,                             // index of the list row to set in bold, or -1
+      meta: ['Free plan<br>Pro $10/mo', 'What it<br>is not for'],  // two short lines each, ~16 characters a line
+      // metaLabels: ['Price', 'Skip for'],  // optional: this strip's own labels
+    },
+  ],
+};
+/* ------------------------------------------------------------------------- */
+
+const esc = s => String(s ?? '');
+const pad = n => String(n).padStart(2, '0');
+
+function strip(s, i) {
+  const bg = SET.grounds[i % SET.grounds.length];
+  const pic = s.picture?.src
+    ? (s.picture.kind === 'frame'
+        ? `<div class="frame"><img src="${s.picture.src}" alt=""></div>`
+        : `<div class="phone"><img src="${s.picture.src}" alt=""></div>`)
+    : '';
+  const list = (s.list || []).length
+    ? `<div class="list"><div class="lab">${SET.listLabel}</div><ol>${s.list.map((t, j) =>
+        `<li class="${j === s.key ? 'key' : ''}"><b>${pad(j + 1)}</b><span>${t}</span></li>`).join('')}</ol></div>`
+    : '';
+  const meta = (s.meta || []).length
+    ? `<div class="meta">${s.meta.map((t, j) => `<div><div class="lab">${(s.metaLabels || SET.metaLabels)[j] || ''}</div><p>${t}</p></div>`).join('')}</div>`
+    : '';
+  const icon = SET.strips.some(x => x.icon) ? `<img class="icon" src="${s.icon || 'data:,'}" alt="">` : '';
+  const mark = SET.footer.mark ? `<img src="${SET.footer.mark}" alt="">` : `<span>${SET.at}</span>`;
+  return `<section class="s" id="s${pad(i + 1)}" style="--bg:${bg};--fg:${SET.fg};--mu:${SET.mu};--bezel:${SET.bezel}">
+    <div class="top"><span class="num">${pad(i + 1)}</span>${s.tag ? `<span class="tag">${s.tag}</span>` : ''}</div>
+    ${icon}
+    <h1>${esc(s.name)}</h1>
+    <p class="line">${esc(s.line)}</p>
+    <div class="pic">${pic}${s.credit ? `<div class="credit">${s.credit}</div>` : ''}</div>
+    ${s.statement ? `<div class="say"><div class="lab">${SET.statementLabel}</div><p>${s.statement}</p></div>` : ''}
+    ${list}
+    ${meta}
+    <div class="foot">${mark}<span>${SET.footer.text}</span></div>
+  </section>`;
+}
+
+const q = new URLSearchParams(location.search);
+const row = document.getElementById('row');
+const all = SET.strips.map(strip);
+
+const feed = `<div class="phonecol" id="feed"><div class="who">${SET.handle} <span>${SET.at} · 1h</span></div>
+  <div class="cap">${SET.caption}</div>
+  <div class="ribbon">${all.map(h => `<div class="cell">${h.replace(/ id="s\d+"/, '')}</div>`).join('')}</div></div>`;
+
+if (q.get('strip')) {
+  document.body.classList.add('one');
+  row.innerHTML = all[Number(q.get('strip')) - 1] || '';
+} else if (q.get('view') === 'feed') {
+  document.body.classList.add('feed');
+  row.outerHTML = feed;
+} else {
+  // Default: every strip at full size (#s01, #s02 ...), then the feed preview (#feed).
+  row.innerHTML = all.join('');
+  row.insertAdjacentHTML('afterend', `<div style="padding:0 40px 40px">${feed}</div>`);
+}
+
+// Flag text that runs past its block: outlined in red on the page, listed in body[data-overflow].
+document.fonts.ready.then(() => {
+  const bad = [];
+  document.querySelectorAll('.row .s').forEach(strip => {
+    strip.querySelectorAll('h1, .line, .say, .list, .meta').forEach(el => {
+      const box = el.getBoundingClientRect();
+      const spill = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 ||
+        [...el.querySelectorAll('*')].some(c => c.getBoundingClientRect().bottom > box.bottom + 1);
+      if (spill) { el.classList.add('over'); bad.push(`${strip.id} ${el.className || el.tagName.toLowerCase()}`); }
+    });
+  });
+  document.body.dataset.overflow = bad.join(', ');
+  document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>
