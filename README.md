@@ -11,7 +11,42 @@ each set at the size a phone shows it.
 
 ![Six light strips, one per design reference site: posts.design, Mobbin, Rebrand Gallery, Details, 60fps and Bencho, each with a phone capture of the site](examples/x-strips-reference-sites.jpg)
 
-A set we posted on X in December 2026, made the way this skill describes.
+A set we posted on X in December 2026, made the way this skill describes. Real strip sets from X are collected at
+[posts.design/trends/tall-strips](https://posts.design/trends/tall-strips).
+
+## rebuild
+
+Turns a video you made into code you can edit. Your agent rebuilds it frame by frame: the type, shapes, interface,
+logos and motion in HTML with [HyperFrames](https://github.com/heygen-com/hyperframes), the sound as it was. Then
+change a word, a colour, the size or the language, and render it again. It works best on videos made of graphics.
+Rebuild only videos you made or have the right to use.
+
+![Our Sunray video above its rebuild: the same lavender card with “Study the best launches.” and the same move into “posts.design, in your agent.”](examples/rebuild-sunray.gif)
+
+Our own launch video (top) and its rebuild in code (bottom): 0.98 similar, frame by frame.
+
+Needs Node.js 22 or later and FFmpeg. HyperFrames downloads a headless Chrome on its first render; your agent tells
+you what it will install and asks first.
+
+## sound-breakdown
+
+Makes a sound breakdown of a video you give it: the video plays over an editor’s timeline of itself, with a strip of
+its shots and one audio track per instrument or voice, each named for what you see and hear.
+
+![A sound breakdown: the video in a window above a timeline with V1, Dialogue, Song vocal, Drums, Bass and Synths & FX tracks](examples/sound-breakdown-gta-vi.webp)
+
+Eight seconds of a breakdown of Rockstar Games’ GTA VI pre-loading post, made with the kit this skill runs.
+
+## layered-sound
+
+Scores a video with a music track you made or hold the rights to. The track is split into its instruments, which
+enter and leave with the story: the melody alone in the first bar, hi-hats from the second, kick and bass on the
+video’s turn, a breath before the logo, and everything back on it. A voice-over stays on top: the music dips under it
+while anyone speaks.
+
+sound-breakdown and layered-sound run a kit on your machine with Node.js, FFmpeg and Python. Your agent downloads it
+from the `breakdown/` folder of [github.com/posts-design/mcp](https://github.com/posts-design/mcp), tells you what
+it will install and asks first.
 
 ## Install
 

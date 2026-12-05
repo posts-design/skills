@@ -24,6 +24,11 @@ they tested. A list anyone could write gets scrolled past, so ask for one line o
 they have it. When the items are recommendations in their name (sites, tools, people), show the names first, one
 line of reason each, and wait for a yes before making any picture, unless they have already said to go ahead.
 
+Real strip sets posted on X are collected at https://posts.design/trends/tall-strips, open to anyone without an
+account; add `.md` to the address for a text version that lists each set with its pictures and its post on X. Look at
+a few before you lay out a new set. With the posts.design connector, open one with `get_reference` and the slug at the
+end of its posts.design address (one credit each). Search doesn't find them by the words "tall strips".
+
 ## 2. Real pictures, checked facts
 
 Each strip is carried by one real picture: a phone-width screenshot of the site or app, a real frame from a video, a
@@ -52,9 +57,9 @@ out of the text. Every fact on a strip should be in its picture or on the page i
 "won" or "works better" needs a comparison: say against what, and with fewer than about 20 examples call it a few
 examples, not a pattern.
 
-When the strips are about launches, social posts, videos, OG images or X headers, and the posts.design MCP is connected
-(it is optional and lives at github.com/posts-design/mcp), `search_references` finds real examples (a search page costs
-one credit) and `get_trends` shows what is rising. Cite each with its posts.design `url` and `sourceUrl`. Otherwise
+When the strips are about launches, social posts, videos, OG images or X headers, and your agent has the
+posts.design connector (it is optional and lives at github.com/posts-design/mcp), `search_references` finds real
+examples (a search page costs one credit) and `get_trends` shows what is rising. Cite each with its posts.design `url` and `sourceUrl`. Otherwise
 work from public pages.
 
 ## 3. The grid
