@@ -8,7 +8,7 @@ argument-hint: "<the image you like, and what yours should say>"
 
 One image your person likes goes in. Out come a short style card (what makes it look the way it does, in numbers) and
 their own image in that style, as a PNG at the exact size the platform needs and as an HTML page they can edit. It covers
-single still images: posts, OG images and X headers. For a video use `rebuild`; for tall strip sets use `x-strips`.
+single still images: posts, OG images and X headers. For a video use `rebuild-video`; for tall strip sets use `x-strips`.
 
 A style is measured, not described. "Dark, minimal, bold type" fits ten thousand images and rebuilds none of them. "A
 headline 12% of the frame's height, set left at 5.7% from the edge, on a ground that takes 95% of the picture" rebuilds

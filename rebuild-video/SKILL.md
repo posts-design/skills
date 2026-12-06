@@ -1,15 +1,15 @@
 ---
-name: rebuild
-description: Rebuild your person's own video as an editable HyperFrames project, frame for frame - type, shapes, UI, logos, product shots and abstract motion redrawn in HTML, the original sound kept - and check it against the original until it matches. Use when someone wants their own video as code, to edit its words, colours, size or language, or asks to rebuild, reverse, recreate or exactly copy a video they made or have the rights to. To make a new video for their product after a launch video they like, use the remake skill at github.com/posts-design/mcp, which needs the posts.design connector.
+name: rebuild-video
+description: Rebuild your person's own video as an editable HyperFrames project, frame for frame - type, shapes, UI, logos, product shots and abstract motion redrawn in HTML, the original sound kept - and check it against the original until it matches. Use when someone wants their own video as code, to edit its words, colours, size or language, or asks to rebuild, reverse, recreate or exactly copy a video they made or have the rights to. To make a new video for their product after a launch video they like, use the remake-video skill at github.com/posts-design/mcp, which needs the posts.design connector.
 argument-hint: "<your video file>"
 ---
 
-# Rebuild
+# Rebuild video
 
 Your person's video goes in; an HTML project comes out whose render matches it frame for frame and that they can
 edit: a word, a colour, the size, the language. It suits videos made of graphics: type, shapes, UI, logos, product
 shots, abstract motion. Footage (people, places, live action) stays as clips cut from the original. Rebuild only a
-video your person made or has the right to use; for someone else's video, use the remake skill at
+video your person made or has the right to use; for someone else's video, use the remake-video skill at
 [github.com/posts-design/mcp](https://github.com/posts-design/mcp), which makes a new video for their product with
 the posts.design connector.
 
@@ -24,6 +24,12 @@ the posts.design connector.
   `export HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1`. Start with `npx hyperframes init film --skip-skills` and copy
   the video into the project. If the HyperFrames skills are installed, follow them for how compositions, timelines
   and assets are written; this skill decides what the video shows.
+- **The measuring script.** `M` below is `node measure.mjs` from this folder; copy it into a scratch folder outside
+  their project. It needs Node 18+ and Playwright (`npm i -D playwright && npx playwright install chromium` there,
+  after asking; `CHROME=chrome` uses an installed Chrome instead, `CHROME_PATH=/path/to/chrome` a browser at that
+  path). It reads only the files you name: no telemetry, no network. Without a browser, read sizes with `ffprobe`,
+  enlarge parts with `ffmpeg -vf "crop=w:h:x:y,scale=iw*4:ih*4:flags=neighbor"`, and mark every value read by eye
+  with `≈`.
 
 ## 2. Measure the original
 
@@ -48,6 +54,18 @@ the posts.design connector.
    (solid, gradient, outline, glow). For a move, track one edge frame by frame and fit its curve (a power ease, an
    exponential settle) and its duration; those numbers go straight into the timeline. Save the list as `SHOTS.md` in
    the project: it is how your person finds things later.
+5. **Hero frames in numbers.** Pull each shot's settled frame (`ffmpeg -ss <t> -i original.mp4 -frames:v 1 hero.png`)
+   and measure it instead of guessing:
+   - `M image hero.png <tmp>`: the ground's colour at nine points (a slow change between them is a gradient, and
+     shows its direction), the large and small colours with their shares, the margins, and `grid.png` to read
+     positions off.
+   - `M lines hero.png x,y,w,h`: per line of text, its top, baseline, left and right edges, and height as a share of
+     the frame. Give each block its own region with clear ground around it. Top to baseline is about 0.7× the font
+     size for a line with capitals, digits or tall letters, 0.5× for small letters only.
+   - `M pick hero.png x,y …`: the exact colour of a thin stroke and of the ground under it. Averages read thin text
+     greyer than it is, worst on dark or graded grounds.
+   - `M crop hero.png x,y,w,h out.png`: a part enlarged, for a letter's weight or a corner's shape.
+   Write these numbers into `SHOTS.md` beside the shot.
 
 ## 3. Build
 
@@ -75,6 +93,8 @@ the posts.design connector.
 - **Sound** is the original's: one `<audio>` from the original file over the whole video, every clip muted.
 - **A still of yours**, to size type or check a layout: render a small test project holding only those lines (seconds),
   or pull the frame from your last render with ffmpeg. These don't count as rounds.
+- `M fonts <scene>/index.html` before every render: it loads the scene in Chromium, waits for its fonts and names any
+  that did not load. A fallback font is wider or narrower, so every line breaks differently and the score drops.
 - `npx hyperframes lint` after the first pass and after every structural change. Fix what differs from the original;
   a copy keeps the original's choices, so words rising from under a mask, small text and short holds it flags can stay.
 - Hand over HTML your person can edit by hand. If you generate it with a script, say that running the script again
@@ -87,8 +107,11 @@ the posts.design connector.
    `ffmpeg -i draft.mp4 -i original.mp4 -lavfi "[0:v:0][1:v:0]ssim=stats_file=ssim.txt" -f null -`. The `All:` figure it
    prints is the whole video's similarity (1 is identical; a close rebuild of graphics scores above 0.9), and
    `ssim.txt` scores each frame.
-3. Look at the ten lowest-scoring moments and every cut beside the original's frame (`hstack` the two): a missing
-   or extra element, a cut early or late, a wrong size, position, weight or colour.
+3. Look at the ten lowest-scoring moments and every cut beside the original's frame (`hstack` the two, or
+   `M compare original.png yours.png sheet.png` for a labelled sheet): a missing or extra element, a cut early or
+   late, a wrong size, position, weight or colour. Run `M lines` on your frame with the regions you used on the
+   original and put the numbers side by side. A low score across a whole shot is usually a fallback font, a flat
+   ground where the original had a gradient or grain, or weight or tracking off.
 4. Fix what you can see, render with `--quality delivery`, score again, and stop there: two rounds.
 
 ## Hand over

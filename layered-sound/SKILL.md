@@ -80,7 +80,7 @@ the frame after each boundary. Look at the sheet and propose both marks from bou
 on screen at each ("kick and bass land at 8.0 s on COPY PROMPT, the logo at 24.0 s on the lockup"). They need at
 least two bars between them. Ask once, then go on with their answer.
 
-A video made with posts.design's remake skill already has these in its beat list: the turn and the end card.
+A video made with posts.design's remake-video skill already has these in its beat list: the turn and the end card.
 
 **Timed like a launch video they like.** With the posts.design connector
 ([github.com/posts-design/mcp](https://github.com/posts-design/mcp)), offer once to place the marks where a launch

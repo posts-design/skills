@@ -30,19 +30,21 @@ Needs Node.js 18 or later and Playwright with Chromium; your agent tells you wha
 measure-first idea follows [extract-taste](https://github.com/ibelick/skills/tree/main/skills/extract-taste) by
 Julien Thibeaut, which does the same for whole websites.
 
-## rebuild
+## rebuild-video
 
 Turns a video you made into code you can edit. Your agent rebuilds it frame by frame: the type, shapes, interface,
-logos and motion in HTML with [HyperFrames](https://github.com/heygen-com/hyperframes), the sound as it was. Then
-change a word, a colour, the size or the language, and render it again. It works best on videos made of graphics.
-Rebuild only videos you made or have the right to use.
+logos and motion in HTML with [HyperFrames](https://github.com/heygen-com/hyperframes), the sound as it was. It
+measures the key frames first, so type sizes, colours and gradients match, and checks every font loaded before it
+renders. Then change a word, a colour, the size or the language, and render it again. It works best on videos made
+of graphics. Rebuild only videos you made or have the right to use.
 
 ![Our Sunray video above its rebuild: the same lavender card with “Study the best launches.” and the same move into “posts.design, in your agent.”](examples/rebuild-sunray.gif)
 
 Our own launch video (top) and its rebuild in code (bottom): 0.98 similar, frame by frame.
 
-Needs Node.js 22 or later and FFmpeg. HyperFrames downloads a headless Chrome on its first render; your agent tells
-you what it will install and asks first.
+Needs Node.js 22 or later and FFmpeg. HyperFrames downloads a headless Chrome on its first render. The measuring
+script uses Playwright with Chromium, or the Chrome you have; without it your agent reads the frames by eye and marks
+those values. Your agent tells you what it will install and asks first.
 
 ## sound-breakdown
 
