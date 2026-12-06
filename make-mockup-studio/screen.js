@@ -1,12 +1,14 @@
 // Draws the laptop's screen: a plain menu bar and a browser toolbar (both drawn here, not a real system's), then the capture.
+// Draws on the canvas c, again for each change. opts: clock, domain, dark, scroll (points down a tall capture).
+// Returns how tall the page was drawn and how tall the space for it is.
 // Everything in points on a 1512 x 982 canvas drawn at 2x (3024 x 1964, the panel's pixel count).
 const FONT = '-apple-system, "SF Pro Text", "Helvetica Neue", Inter, "Segoe UI", sans-serif';
 export const SCREEN_PT = { w: 1512, h: 982, menu: 37, toolbar: 52 };
 
-export function drawScreen(pageImg, opts = {}) {
+export function drawScreen(pageImg, c, opts = {}) {
   const S = 2, { w, h, menu, toolbar } = SCREEN_PT;
-  const c = document.createElement('canvas'); c.width = w * S; c.height = h * S;
-  const g = c.getContext('2d'); g.scale(S, S);
+  if (c.width !== w * S || c.height !== h * S) { c.width = w * S; c.height = h * S; }
+  const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1; g.lineCap = 'round';
   const desktop = '#2c2f34', ink = '#f2f2f2';
 
   // desktop colour, visible only through the background-less menu bar
@@ -71,9 +73,9 @@ export function drawScreen(pageImg, opts = {}) {
   bx += 38; g.beginPath(); g.moveTo(bx - 6, cy); g.lineTo(bx + 6, cy); g.moveTo(bx, cy - 6); g.lineTo(bx, cy + 6); g.stroke();
   bx += 38; g.beginPath(); g.roundRect(bx - 7, cy - 3, 11, 10, 2.5); g.stroke(); g.beginPath(); g.moveTo(bx - 3, cy - 6.5); g.lineTo(bx + 5, cy - 6.5); g.quadraticCurveTo(bx + 7.5, cy - 6.5, bx + 7.5, cy - 4); g.lineTo(bx + 7.5, cy + 3.5); g.stroke();
 
-  // --- the capture: drawn at the width it was shot at, from the top, never stretched ---
-  const py = menu + toolbar;
-  const drawW = pageImg.naturalWidth / S, drawH = pageImg.naturalHeight / S;
-  g.drawImage(pageImg, 0, py, drawW, drawH);
-  return { canvas: c, fit: { drawH, availH: h - py } };
+  // --- the capture: drawn at the width it was shot at, never stretched; a tall one from opts.scroll points down ---
+  const py = menu + toolbar, availH = h - py, top = (opts.scroll || 0) * S;
+  const srcH = Math.max(0, Math.min(availH * S, pageImg.naturalHeight - top)), drawH = srcH / S;
+  if (srcH) g.drawImage(pageImg, 0, top, pageImg.naturalWidth, srcH, 0, py, pageImg.naturalWidth / S, drawH);
+  return { drawH, availH };
 }

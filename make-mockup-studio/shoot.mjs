@@ -2,29 +2,25 @@
 //   npm i -D playwright && npx playwright install chromium   (once; or set CHROME=chrome to use your installed Chrome)
 //
 //   node shoot.mjs setup                                       downloads the 3D library and the room photo into assets/ (27 MB, once)
-//   node shoot.mjs capture <url> <capture.png> [--dark] [--hide "selector|selector"]
+//   node shoot.mjs capture <url> <capture.png> [--dark] [--hide "selector|selector"] [--full]
 //   node shoot.mjs photo   <capture.png> <photo.png> [--shot straight-on|low-close-up] [--size 3000x2000]
 //                          [--focus x,y] [--aim x,y] [--distance 1.6] [--f 2.8]
 //
-// --focus and --aim are points on the screen as shares of its width and height from the top left (0.5,0.32).
+// --full captures the page to its end (up to eight screens), for make-video-mockup. --focus and --aim are points on the screen as shares of its width and height from the top left (0.5,0.32).
 // CHROME_PATH=/path/to/chrome uses that browser binary. MOCKUP_ASSETS=/dir keeps the downloads somewhere else.
-import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { ASSETS, launch, openScene } from './stage.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ASSETS = process.env.MOCKUP_ASSETS || join(HERE, 'assets');
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, fallback) => { const i = rest.indexOf('--' + name); return i < 0 ? fallback : rest.splice(i, 2)[1]; };
 const has = (name) => { const i = rest.indexOf('--' + name); if (i >= 0) rest.splice(i, 1); return i >= 0; };
 const usage = () => { console.error(readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => /^\/\/ {3,}(node|\[)/.test(l)).map((l) => l.slice(3)).join('\n')); process.exit(2); };
 const pair = (s, sep = ',') => { const p = String(s).split(sep).map(Number); return p.length === 2 && p.every(Number.isFinite) ? p : usage(); };
-const launch = (args = []) => chromium.launch({ args, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.CHROME ? { channel: process.env.CHROME } : {}) });
 
 // The screen of a 14-inch laptop in points, and the height of the drawn menu bar and browser toolbar above the page
 // (SCREEN_PT in screen.js: w, h, menu + toolbar).
-const SCREEN = { w: 1512, h: 982, chrome: 89 };
+const SCREEN = { w: 1512, h: 982, chrome: 89 }, VIEW = SCREEN.h - SCREEN.chrome, MAX_SCREENS = 8;
 
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
 const ROOM = 'photo_studio_loft_hall';
@@ -43,12 +39,12 @@ async function setup() {
 }
 
 async function capture() {
-  const dark = has('dark'), hide = flag('hide', '').split('|').filter(Boolean), [url, out] = rest;
+  const dark = has('dark'), full = has('full'), hide = flag('hide', '').split('|').filter(Boolean), [url, out] = rest;
   if (!url || !out) usage();
   const browser = await launch();
   try {
     const page = await browser.newPage({
-      viewport: { width: SCREEN.w, height: SCREEN.h - SCREEN.chrome }, deviceScaleFactor: 2, colorScheme: dark ? 'dark' : 'light',
+      viewport: { width: SCREEN.w, height: VIEW }, deviceScaleFactor: 2, colorScheme: dark ? 'dark' : 'light',
       userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     });
     await page.goto(url, { waitUntil: 'load', timeout: 60000 });
@@ -71,11 +67,29 @@ async function capture() {
       };
     });
     mkdirSync(dirname(resolve(out)), { recursive: true });
-    await page.screenshot({ path: out, type: 'png' });
+    const viewH = VIEW;
+    let pageH = viewH, parts = [];
+    if (full) {
+      // walk down the page once so pictures and reveal animations load, then hide the bars that would follow the scroll
+      const total = await page.evaluate(() => document.documentElement.scrollHeight);
+      pageH = Math.min(total, viewH * MAX_SCREENS);
+      for (let y = 0; y < pageH; y += viewH) { await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(400); }
+      await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(600);
+      // what a camera can aim at: headings, buttons and pictures, with where they sit on the page
+      parts = await page.evaluate((maxY) => [...document.querySelectorAll('h1,h2,h3,button,a,img,video')].map((el) => {
+        const b = el.getBoundingClientRect(), cs = getComputedStyle(el), t = (el.innerText || el.alt || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+        const big = /^H[1-3]$/.test(el.tagName) || (/^(IMG|VIDEO)$/.test(el.tagName) ? b.width > 300 : b.height > 42 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)');
+        return big && b.width > 0 && b.left >= 0 && b.right <= innerWidth && b.top + scrollY < maxY && cs.visibility !== 'hidden' ? { kind: el.tagName.toLowerCase(), text: t, x: Math.round(b.x), y: Math.round(b.y + scrollY), w: Math.round(b.width), h: Math.round(b.height) } : null;
+      }).filter((p, i, all) => p && !all.slice(0, i).some((q) => q && q.x === p.x && q.y === p.y)).slice(0, 40), pageH);
+      if (total > pageH) console.log(`The page is ${Math.round(total / viewH)} screens long: captured the first ${MAX_SCREENS}.`);
+    }
+    await page.screenshot({ path: out, type: 'png', ...(full && { fullPage: true, clip: { x: 0, y: 0, width: SCREEN.w, height: pageH } }) });
     const [x, y, w, h] = info.headline?.box || [];
     const sharp = info.headline && [x / SCREEN.w, (x + w) / SCREEN.w, (SCREEN.chrome + y + h / 2) / SCREEN.h].map((v) => +v.toFixed(4));
-    writeFileSync(out + '.json', JSON.stringify({ url, domain: new URL(url).hostname.replace(/^www\./, ''), dark, sharp }, null, 1));
-    console.log(`${out}  ${SCREEN.w * 2} × ${(SCREEN.h - SCREEN.chrome) * 2}  ${dark ? 'dark' : 'light'}`);
+    writeFileSync(out + '.json', JSON.stringify({ url, domain: new URL(url).hostname.replace(/^www\./, ''), dark, sharp, ...(full && { screens: +(pageH / viewH).toFixed(2), parts }) }, null, 1));
+    console.log(`${out}  ${SCREEN.w * 2} × ${pageH * 2}  ${dark ? 'dark' : 'light'}${full ? `  ${(pageH / viewH).toFixed(1)} screens` : ''}`);
+    // a place on the page as a film shot wants it: screens scrolled, then the point on the screen
+    for (const p of parts) console.log(`  ${p.kind.padEnd(6)} at ${(p.y / viewH).toFixed(2)} screens down, ${((p.x + p.w / 2) / SCREEN.w).toFixed(2)} across  ${p.w} × ${p.h}  ${p.text}`);
     console.log(info.headline ? `headline: "${info.headline.text}" at ${info.headline.box.join(',')}` : 'No headline found: pass --focus to photo.');
     for (const c of info.covering) console.log(`Covers part of the page: ${c.selector} at ${c.box.join(',')} "${c.text}". If it is a banner or a pop-up, capture again with --hide "${c.selector}".`);
     if (info.brokenImages) console.log(`${info.brokenImages} pictures did not load.`);
@@ -83,48 +97,27 @@ async function capture() {
   } finally { await browser.close(); }
 }
 
-const FINISH = { exposure: 0.97, knee: 0.9, vignette: 0.3, warmth: 0.1, grain: 0.04, fringe: 0.0008, lift: 0.006, toe: 0.18 };
 // yaw: camera left (−) or right of the screen; pitch: above or below it, 'level' keeps the lid's sides parallel;
 // distH: distance in screen heights; fov: vertical; tilt: how far the lid leans back; N: aperture.
 const SHOTS = {
   'straight-on': { yaw: -16, pitch: 'level', distH: 1.6, fov: 36, tilt: 6, N: 2.8, aim: [0.455, 0.40] },
   'low-close-up': { yaw: -34, pitch: -17, distH: 1.3, fov: 40, tilt: 14, N: 2.8, aim: [0.5, 0.333] },
 };
-const TYPES = { '.js': 'text/javascript', '.png': 'image/png', '.hdr': 'application/octet-stream' };
-const PAGE = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style><script type="importmap">{"imports":{"three":"/assets/three.module.js"}}</script><script type="module" src="/scene.js"></script>';
 
 async function photo() {
   const name = flag('shot', 'straight-on'), shot = SHOTS[name], [W, H] = pair(flag('size', '3000x2000'), 'x');
   const focus = flag('focus'), aim = flag('aim'), dist = flag('distance'), N = flag('f'), [cap, out] = rest;
   if (!cap || !out || !shot) usage();
   if (!existsSync(cap)) throw new Error(`${cap}: no such capture.`);
-  for (const f of Object.keys(FILES)) if (!existsSync(join(ASSETS, f))) throw new Error(`${join(ASSETS, f)} is missing: run "node shoot.mjs setup" first.`);
   const side = existsSync(cap + '.json') ? JSON.parse(readFileSync(cap + '.json', 'utf8')) : {};
   const sharp = side.sharp || [0.3, 0.7, 0.33];
   const cfg = {
-    // a frame wider than 3:2 keeps the same width of view and loses height, so the same quiet wall stays behind the screen
-    W, H, backdropU: 0.785, room: 0.85, glare: 0.12, sun: 1.5, finish: FINISH, ...shot, sharp,
-    fov: W / H > 1.5 ? 2 * Math.atan(Math.tan(shot.fov * Math.PI / 360) * 1.5 * H / W) * 180 / Math.PI : shot.fov,
+    W, H, ...shot, sharp,
     focus: focus ? pair(focus) : [(sharp[0] + sharp[1]) / 2, sharp[2]],
     ...(aim && { aim: pair(aim) }), ...(dist && { distH: +dist }), ...(N && { N: +N }),
   };
-  const clock = new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/,/g, '').replace(/ (\d+:)/, '  $1');
-
-  // software WebGL, so the picture is the same on every machine; every file comes from disk, nothing from the network
-  const browser = await launch(['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']);
+  const { browser, page } = await openScene({ captures: { '/capture.png': cap }, screen: { domain: side.domain || '', dark: !!side.dark } });
   try {
-    const page = await browser.newPage();
-    const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-    await page.route('**/*', (route) => {
-      const path = new URL(route.request().url()).pathname;
-      if (path === '/') return route.fulfill({ contentType: 'text/html', body: PAGE });
-      const file = path === '/capture.png' ? cap : path.startsWith('/assets/') ? join(ASSETS, path.slice(8)) : join(HERE, path);
-      if (!/^\/(capture\.png|scene\.js|screen\.js|assets\/[\w.]+)$/.test(path) || !existsSync(file)) return route.fulfill({ status: 404, body: '' });
-      route.fulfill({ contentType: TYPES[extname(file)], body: readFileSync(file) });
-    });
-    await page.addInitScript((o) => { window.screenOptions = o; }, { domain: side.domain || '', dark: !!side.dark, clock });
-    await page.goto('http://mockup.local/');
-    await page.waitForFunction('window.sceneReady === true', null, { timeout: 60000 }).catch(() => { throw new Error(errors[0] || 'The scene did not load.'); });
     const { url, stats } = await page.evaluate((c) => window.renderShot(c), cfg);
     mkdirSync(dirname(resolve(out)), { recursive: true });
     writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));

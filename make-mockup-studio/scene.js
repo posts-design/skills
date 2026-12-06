@@ -150,47 +150,93 @@ async function setup() {
   if (R) return R;
   const canvas = document.createElement('canvas'); document.body.appendChild(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true });
-  const [hdr, page] = await Promise.all([new RGBELoader().loadAsync('/assets/room.hdr'), loadImg('/capture.png')]);
+  const hdr = await new RGBELoader().loadAsync('/assets/room.hdr');
   hdr.mapping = THREE.EquirectangularReflectionMapping;
   const bright = hdriBrightest(hdr);
-  const { canvas: scr, fit } = drawScreen(page, window.screenOptions || {});
   const scene = new THREE.Scene(); scene.background = hdr; scene.environment = hdr;
   const rig = new THREE.Group(); scene.add(rig);
-  const { laptop, lid, screenMat } = buildLaptop(new THREE.CanvasTexture(scr), renderer.capabilities.getMaxAnisotropy());
+  const scr = document.createElement('canvas'), tex = new THREE.CanvasTexture(scr);
+  const { laptop, lid, screenMat } = buildLaptop(tex, renderer.capabilities.getMaxAnisotropy());
   rig.add(laptop);
   const sun = new THREE.DirectionalLight(0xffffff, 1);
   scene.add(sun); scene.add(sun.target);
-  R = { renderer, scene, rig, lid, screenMat, sun, bright, fit };
+  R = { renderer, scene, rig, lid, screenMat, sun, bright, scr, tex, pages: {}, shown: '' };
   return R;
 }
-
-const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadGeo = new THREE.PlaneGeometry(2, 2);
-function pass(renderer, target, frag, uniforms, defines = {}) {
-  const u = {}; for (const [k, v] of Object.entries(uniforms)) u[k] = { value: v };
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: u, defines, depthTest: false, depthWrite: false, toneMapped: false });
-  const s = new THREE.Scene(); s.add(new THREE.Mesh(quadGeo, mat));
-  renderer.setRenderTarget(target); renderer.render(s, quadCam); mat.dispose();
+// puts a capture on the screen, scrolled cfg.scroll points down; redrawn only when the page or the scroll changes
+async function showPage(S, cfg) {
+  const path = cfg.page || '/capture.png', scroll = cfg.scroll || 0, key = path + '@' + scroll;
+  if (S.shown === key) return;
+  const img = S.pages[path] || (S.pages[path] = await loadImg(path));
+  S.fit = drawScreen(img, S.scr, { ...window.screenOptions, ...cfg.screen, scroll }); S.tex.needsUpdate = true; S.shown = key;
 }
-const rt = (w, h, opts = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...opts });
-
-window.renderShot = async (cfg) => {
-  const t0 = performance.now();
-  const S = await setup(); const { renderer, scene, rig, lid, sun } = S; const { W, H } = cfg;
-  renderer.setSize(W, H, false);
-  // --- pose: lid pivots on the hinge; the whole set is turned so the chosen side of the room is behind it ---
+const scrPt = (lid, fx, fy) => lid.localToWorld(new THREE.Vector3(SX0 + fx * D.sw, SY0 + (1 - fy) * D.sh, 0.00006));
+// the lid leans back, the whole set turns so the chosen side of the room is behind it, the camera looks at cfg.aim
+function pose(S, cfg, distH) {
+  const { rig, lid } = S;
   lid.rotation.x = -cfg.tilt * RAD;
   const refView = new THREE.Vector3(Math.sin(16 * RAD), 0, -Math.cos(16 * RAD));       // straight-on view direction, set-local
   rig.quaternion.setFromUnitVectors(refView, dirFromU(cfg.backdropU));
+  rig.updateMatrixWorld(true);
+  const aim = scrPt(lid, ...cfg.aim), yaw = cfg.yaw * RAD;
+  const pitch = cfg.pitch === 'level' ? Math.atan(Math.tan(cfg.tilt * RAD) * Math.cos(yaw)) : cfg.pitch * RAD;
+  const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(distH * D.sh).applyQuaternion(rig.quaternion);
+  const camera = new THREE.PerspectiveCamera(cfg.fov, cfg.W / cfg.H, 0.02, 30);
+  camera.position.copy(aim).add(off); camera.up.set(0, 1, 0); camera.lookAt(aim);
+  if (cfg.shake) { camera.rotateY(cfg.shake[0] * RAD); camera.rotateX(cfg.shake[1] * RAD); camera.rotateZ(cfg.shake[2] * RAD); }   // a hand's tremor, degrees
+  camera.updateMatrixWorld(true);
+  return camera;
+}
+// does the screen cover the whole frame from this pose, with a small margin?
+function covers(S, cfg, distH) {
+  const cam = pose(S, cfg, distH), m = 0.012, o = S.lid.worldToLocal(cam.position.clone());
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([x, y]) => {
+    const p = S.lid.worldToLocal(new THREE.Vector3(x, y, 0.5).unproject(cam)), t = -o.z / (p.z - o.z);
+    const px = o.x + (p.x - o.x) * t, py = o.y + (p.y - o.y) * t;
+    return t > 0 && px > SX0 + m * D.sw && px < SX0 + (1 - m) * D.sw && py > SY0 + m * D.sh && py < SY0 + (1 - m) * D.sh; });
+}
+// A frame filled by the screen: the camera sits at cfg.close (1 or less) of the farthest distance that still fills the
+// frame from this angle, and looks as near to cfg.aim as it can without showing the room. Returns { distH, aim }.
+function fillFrame(S, cfg) {
+  const mid = { ...cfg, aim: [0.5, 0.5] };
+  let lo = 0.03, hi = 4;
+  for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; if (covers(S, mid, d)) lo = d; else hi = d; }
+  const distH = lo * Math.min(1, cfg.close), toward = (t) => [cfg.aim[0] + (0.5 - cfg.aim[0]) * t, cfg.aim[1] + (0.5 - cfg.aim[1]) * t];
+  let a = 0, b = covers(S, cfg, distH) ? 0 : 1;
+  if (b) for (let i = 0; i < 16; i++) { const t = (a + b) / 2; if (covers(S, { ...cfg, aim: toward(t) }, distH)) b = t; else a = t; }
+  return { distH, aim: toward(b) };
+}
+
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadGeo = new THREE.PlaneGeometry(2, 2);
+const passes = new Map();   // one compiled pass per shader and its defines, kept for the next frame
+function pass(renderer, target, frag, uniforms, defines = {}) {
+  const key = frag + JSON.stringify(defines);
+  if (!passes.has(key)) {
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: {}, defines, depthTest: false, depthWrite: false, toneMapped: false });
+    const s = new THREE.Scene(); s.add(new THREE.Mesh(quadGeo, mat)); passes.set(key, { mat, s });
+  }
+  const { mat, s } = passes.get(key);
+  for (const [k, v] of Object.entries(uniforms)) (mat.uniforms[k] || (mat.uniforms[k] = { value: v })).value = v;
+  renderer.setRenderTarget(target); renderer.render(s, quadCam);
+}
+const rt = (w, h, opts = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...opts });
+
+// Renders one picture into the canvas: cfg is a shot of shoot.mjs (or one frame of a film) with W, H, focus, sharp.
+// cfg.close (make-video-mockup) frames it with fillFrame instead of distH; cfg.type 'image/jpeg' returns a JPEG;
+// cfg.seed changes the grain. A frame wider than 3:2 keeps the same width of view and loses height, so cfg.fov is
+// always the 3:2 field of view and the same quiet wall stays behind the screen.
+// the room's side behind the laptop and its brightness, the screen's reflection, the key light, and the finish of the picture
+const LOOK = { backdropU: 0.785, room: 0.85, glare: 0.12, sun: 1.5, finish: { exposure: 0.97, knee: 0.9, vignette: 0.3, warmth: 0.1, grain: 0.04, fringe: 0.0008, lift: 0.006, toe: 0.18 } };
+window.renderShot = async (shot) => {
+  const t0 = performance.now(), cfg = { ...LOOK, ...shot }, wide = cfg.W / cfg.H / 1.5;
+  if (wide > 1) cfg.fov = 2 * Math.atan(Math.tan(cfg.fov * RAD / 2) / wide) / RAD;
+  const S = await setup(); const { renderer, scene, rig, lid, sun } = S; const { W, H } = cfg, seed = cfg.seed || 0;
+  if (renderer.domElement.width !== W || renderer.domElement.height !== H) renderer.setSize(W, H, false);
+  await showPage(S, cfg);
+  if (cfg.close != null) Object.assign(cfg, fillFrame(S, cfg));
   scene.backgroundIntensity = cfg.room; scene.environmentIntensity = cfg.room;
   S.screenMat.envMapIntensity = cfg.glare;
-  rig.updateMatrixWorld(true);
-  const scrPt = (fx, fy) => lid.localToWorld(new THREE.Vector3(SX0 + fx * D.sw, SY0 + (1 - fy) * D.sh, 0.00006));
-  const aim = scrPt(...cfg.aim), focusPt = scrPt(...cfg.focus);
-  const pitch = cfg.pitch === 'level' ? Math.atan(Math.tan(cfg.tilt * RAD) * Math.cos(cfg.yaw * RAD)) : cfg.pitch * RAD;
-  const dist = cfg.distH * D.sh, yaw = cfg.yaw * RAD;
-  const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).applyQuaternion(rig.quaternion);
-  const camera = new THREE.PerspectiveCamera(cfg.fov, W / H, 0.02, 30);
-  camera.position.copy(aim).add(off); camera.up.set(0, 1, 0); camera.lookAt(aim); camera.updateMatrixWorld(true);
+  const camera = pose(S, cfg, cfg.distH), focusPt = scrPt(lid, ...cfg.focus);
   // one soft light placed at the HDRI's brightest region, so highlights agree with the windows in the backdrop
   const lu = S.bright.u, lel = (0.5 - S.bright.vTop) * Math.PI;
   const centre = rig.localToWorld(new THREE.Vector3(0, 0.05, 0));
@@ -215,26 +261,27 @@ window.renderShot = async (cfg) => {
   const tw = Math.ceil(W / 16), th = Math.ceil(H / 16), ta = rt(tw, th), tb = rt(tw, th);
   pass(renderer, ta, TILE1, { tSrc: src.texture, px });
   pass(renderer, tb, TILE2, { tSrc: ta.texture, tpx: new THREE.Vector2(1 / tw, 1 / th), tile: 16 });
-  for (const [n1, n2, scale, seed] of [[112, 112, 1, 0], [28, 0, 0.26, 31], [12, 0, 0.1, 77]]) {
+  for (const [n1, n2, scale, s] of [[112, 112, 1, 0], [28, 0, 0.26, 31], [12, 0, 0.1, 77]]) {
     const dst = rt(W, H);
-    pass(renderer, dst, GATHER, { tSrc: src.texture, tTile: tb.texture, px, uScale: scale, seed }, { N1: n1, N2: n2 });
+    pass(renderer, dst, GATHER, { tSrc: src.texture, tTile: tb.texture, px, uScale: scale, seed: s + seed }, { N1: n1, N2: n2 });
     src.dispose(); src = dst;
   }
   ta.dispose(); tb.dispose();
   // --- finish ---
   const fin = cfg.finish;
-  pass(renderer, null, FINISH, { tSrc: src.texture, exposure: fin.exposure, knee: fin.knee, vignette: fin.vignette, warmth: fin.warmth, grain: fin.grain, fringe: fin.fringe, lift: fin.lift, toe: fin.toe, aspect: W / H, seed: 3 });
+  pass(renderer, null, FINISH, { tSrc: src.texture, exposure: fin.exposure, knee: fin.knee, vignette: fin.vignette, warmth: fin.warmth, grain: fin.grain, fringe: fin.fringe, lift: fin.lift, toe: fin.toe, aspect: W / H, seed: 3 + seed });
   src.dispose(); renderer.setRenderTarget(null);
-  const url = renderer.domElement.toDataURL('image/png');
+  const url = renderer.domElement.toDataURL(cfg.type || 'image/png', 0.95);
   const t3 = performance.now();
   // where things landed in the picture (pixels, y down), for the checks shoot.mjs prints
   const proj = (v) => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   const lidPt = (x, y) => proj(lid.localToWorld(new THREE.Vector3(x, y, 0)));
-  const blurAt = (fx, fy) => { const z = viewZ(scrPt(fx, fy)); return 2 * kpx * Math.abs(z - S1) / z; };
-  const [hx0, hx1, hy] = cfg.sharp;
+  const at = (fx, fy) => scrPt(lid, fx, fy);
+  const blurAt = (fx, fy) => { const z = viewZ(at(fx, fy)); return 2 * kpx * Math.abs(z - S1) / z; };
+  const [hx0, hx1, hy] = cfg.sharp || [cfg.focus[0], ...cfg.focus];
   return { url, stats: {
     captureFit: S.fit, focalMm: fmm,
-    screen: [proj(scrPt(0, 0)), proj(scrPt(1, 0)), proj(scrPt(1, 1)), proj(scrPt(0, 1))],
+    screen: [proj(at(0, 0)), proj(at(1, 0)), proj(at(1, 1)), proj(at(0, 1))],
     lidBottom: [lidPt(-D.W / 2, 0), lidPt(D.W / 2, 0)],
     blurPx: { sharpLeft: blurAt(hx0, hy), sharpRight: blurAt(hx1, hy), room: 2 * bgR },
     seconds: (t3 - t0) / 1000,

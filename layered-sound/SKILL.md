@@ -1,6 +1,6 @@
 ---
 name: layered-sound
-description: Score a video with a music track your person made or holds the rights to. The track is split into stems and its instruments enter and leave with the story: melody alone, hi-hats, kick and bass on the video's turn, a breath before the logo, everything back on it, with a hit and a sting. Use when someone asks to score, add music to or mix the sound of a launch video, product video or ad they give you, with a track they bring. Not for music they don't hold the rights to, and not for a breakdown video (use sound-breakdown).
+description: Score a video with a music track your person made or holds the rights to. The track is split into stems and its instruments enter and leave with the story - melody alone, hi-hats, kick and bass on the video's turn, a breath before the logo, everything back on it, with a hit and a sting. Use when someone asks to score, add music to or mix the sound of a launch video, product video or ad they give you, with a track they bring. Not for music they don't hold the rights to, and not for a breakdown video (use sound-breakdown).
 ---
 
 # Layered sound

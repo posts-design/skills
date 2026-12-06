@@ -45,6 +45,34 @@ photo from Poly Haven. Your agent tells you what it will install and asks first.
 [photographing-software](https://github.com/ibelick/skills/tree/main/skills/photographing-software) and
 [device-frames](https://github.com/ibelick/skills/tree/main/skills/device-frames) by Julien Thibeaut.
 
+## make-video-mockup
+
+Films your website on a laptop. Your agent captures the page from top to bottom, writes a shot list (the headline read
+up close, a turn across the page as it scrolls, a slide along a row of cards, a pull back to the whole screen) and
+renders it frame by frame into a silent MP4 with hard cuts, 12 to 30 seconds long.
+
+![A short video of the posts.design homepage on a laptop screen: a close-up of the headline, the page scrolling at an angle, close-ups of posts in the grid, and a pull back to the whole page](examples/make-video-mockup-posts-design.webp)
+
+The posts.design homepage in six shots.
+
+It uses make-mockup-studio’s laptop and room, so install both, and it needs FFmpeg. A 20-second video takes about
+20 minutes to render. The shot rules follow
+[filming-software](https://github.com/ibelick/skills/tree/main/skills/filming-software) by Julien Thibeaut.
+
+## get-device-frames
+
+Puts a page or a screenshot inside a clean, flat device: a phone, a tablet, a laptop or a browser window. The devices
+are drawn as vector shapes with no maker’s logo, and the PNG has a transparent background, so it drops onto any post,
+slide or landing page.
+
+![The posts.design homepage framed three ways on a light background: in a phone, on a laptop and in a dark browser window](examples/get-device-frames-posts-design.jpg)
+
+The posts.design homepage in a phone, a laptop and a browser window.
+
+Needs Node.js 18 or later and Playwright with Chromium; your agent tells you what it will install and asks first. The
+device measurements follow [device-frames](https://github.com/ibelick/skills/tree/main/skills/device-frames) by
+Julien Thibeaut.
+
 ## rebuild-video
 
 Turns a video you made into code you can edit. Your agent rebuilds it frame by frame: the type, shapes, interface,
@@ -83,7 +111,13 @@ it will install and asks first.
 
 ## Install
 
-Copy a skill’s folder into your agent’s skills folder:
+With Node.js, one line installs them for the agents you pick:
+
+```bash
+npx skills add posts-design/skills
+```
+
+Or copy a skill’s folder into your agent’s skills folder yourself:
 
 - Claude Code: `~/.claude/skills/` for every project, or `.claude/skills/` inside one project
 - Codex: `~/.codex/skills/`, or `.agents/skills/` inside one project
