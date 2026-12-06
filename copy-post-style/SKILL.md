@@ -1,10 +1,10 @@
 ---
-name: post-style
+name: copy-post-style
 description: Take the style of one social image your person likes - a post, an OG image (link preview) or an X header - as measured numbers, then make their own image in that style with their words, colours and logo, rendered at the exact size and checked beside the reference. Use when someone says "make our OG image look like this one", "a header in this style", "copy this post's look for us", asks for a share image, link preview, banner or announcement image after a reference, or asks why theirs looks weaker than one they admire.
 argument-hint: "<the image you like, and what yours should say>"
 ---
 
-# Post style
+# Copy post style
 
 One image your person likes goes in. Out come a short style card (what makes it look the way it does, in numbers) and
 their own image in that style, as a PNG at the exact size the platform needs and as an HTML page they can edit. It covers

@@ -14,14 +14,14 @@ each set at the size a phone shows it.
 A set we posted on X in December 2026, made the way this skill describes. Real strip sets from X are collected at
 [posts.design/trends/tall-strips](https://posts.design/trends/tall-strips).
 
-## post-style
+## copy-post-style
 
 Takes the look of one post, OG image or X header you like and builds yours in it. Your agent measures the reference:
 where things sit, how large the type is, which colours it uses and how much of the picture each takes. It writes that
 down as a short style card in numbers, then builds your image with your words, colours and logo at the exact size you
 need, and checks it beside the reference.
 
-![Resend’s dark green “Resend Forge” post above a posts.design post with the same layout: a giant condensed headline, a dark slab rising over it showing the homepage, a lavender glow and two small corner labels](examples/post-style-resend-forge.png)
+![Resend’s dark green “Resend Forge” post above a posts.design post with the same layout: a giant condensed headline, a dark slab rising over it showing the homepage, a lavender glow and two small corner labels](examples/copy-post-style-resend-forge.png)
 
 [Resend’s Forge post](https://posts.design/at-resend-forward-we-re-introducing-two-new-2026-10-21) (top) and a post
 for posts.design made after it (bottom).
