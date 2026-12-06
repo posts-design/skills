@@ -84,18 +84,23 @@ async function capture() {
       // the page's videos, saved beside the capture so make-video-mockup can play them where they sit
       const found = await page.evaluate((maxY) => [...document.querySelectorAll('video')].map((el) => {
         const b = el.getBoundingClientRect(), src = el.currentSrc || el.src || el.querySelector('source')?.src || '';
-        let radius = 0;
-        for (let p = el; p && !radius && Math.abs(p.getBoundingClientRect().width - b.width) < 3; p = p.parentElement) radius = parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0;
-        return /^https?:/.test(src) && b.width > 80 && b.left >= 0 && b.right <= innerWidth && b.top + scrollY < maxY ? { src, x: b.x, y: b.y + scrollY, w: b.width, h: b.height, radius } : null;
+        return /^https?:/.test(src) && b.width > 80 && b.left >= 0 && b.right <= innerWidth && b.top + scrollY < maxY ? { src, x: b.x, y: b.y + scrollY, w: b.width, h: b.height } : null;
       }).filter(Boolean).slice(0, 30), pageH);
       for (const v of found) {
         try {
           const r = await fetch(v.src, { headers: { referer: url } }), name = `${videos.length}${(new URL(v.src).pathname.match(/\.(mp4|webm|mov)$/i) || ['.mp4'])[0].toLowerCase()}`;
           if (!r.ok || +r.headers.get('content-length') > 80e6) throw new Error(`${r.status}`);
           mkdirSync(resolve(out + '.videos'), { recursive: true }); writeFileSync(join(out + '.videos', name), Buffer.from(await r.arrayBuffer()));
-          videos.push({ file: name, x: v.x, y: v.y, w: v.w, h: v.h, radius: v.radius });
-        } catch (e) { console.log(`A video on the page could not be saved (${v.src.slice(0, 80)}): it will show as a still.`); }
+          videos.push({ file: name, x: v.x, y: v.y, w: v.w, h: v.h });
+        } catch { console.log(`A video on the page could not be saved (${v.src.slice(0, 80)}): it will show as a still.`); }
       }
+      // Each saved video's exact outline: emptied and filled with one flat colour, the page itself cuts it to the
+      // card's rounded corners and draws its badges over it. That picture is the video's key, <n>-key.png.
+      await page.evaluate(() => document.querySelectorAll('video').forEach((el) => { el.removeAttribute('poster'); el.removeAttribute('src'); el.replaceChildren(); el.load(); el.style.background = '#f0f'; }));
+      await page.waitForTimeout(300);
+      for (const [i, v] of videos.entries()) await page.screenshot({ path: join(out + '.videos', `${i}-key.png`), type: 'png', fullPage: true, clip: { x: v.x, y: v.y, width: v.w, height: v.h } });
+      // then it is taken out of the capture, so what lies under it (its poster, or the card) shows as its still
+      await page.evaluate(() => document.querySelectorAll('video').forEach((el) => { el.style.visibility = 'hidden'; }));
       if (total > pageH) console.log(`The page is ${Math.round(total / viewH)} screens long: captured the first ${MAX_SCREENS}.`);
     }
     await page.screenshot({ path: out, type: 'png', ...(full && { fullPage: true, clip: { x: 0, y: 0, width: SCREEN.w, height: pageH } }) });

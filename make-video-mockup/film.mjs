@@ -67,7 +67,8 @@ function readPlan() {
         mkdirSync(dir, { recursive: true });
         spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-t', '8', '-i', join(file + '.videos', v.file), '-vf', `fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-q:v', '4', join(dir, '%d.jpg')]);
       }
-      return { ...v, dir, count: readdirSync(dir).length };
+      const key = join(file + '.videos', `${v.vi}-key.png`);
+      return { ...v, dir, key: existsSync(key) && key, count: readdirSync(dir).length };
     }).filter((v) => v.count);
     return { ...s, n, move, videos, name: s.move, page: pages.indexOf(file), screen: { domain: side.domain || '', dark: !!side.dark }, scroll, on, dirSign, frames: Math.round(s.seconds * fps) };
   });
@@ -93,7 +94,7 @@ function frameOf(plan, shot, t, clock, last) {
     W: plan.W, H: plan.H, page: `/page/${shot.page}.png`, screen: shot.screen, scroll: scroll * VIEW,
     fov: 36, tilt: 6, pitch: 'level', yaw: d * lerp(move.yaw[0], move.yaw[1], p), close: lerp(move.close[0], move.close[1], p),
     aim, focus, N: shot.f || move.f,
-    videos: shot.videos.map((v) => ({ x: v.x, y: v.y, w: v.w, h: v.h, radius: v.radius, url: `/video/${shot.n}/${v.vi}/${1 + Math.floor(t * shot.seconds * plan.fps) % v.count}.jpg` })),
+    videos: shot.videos.map((v) => ({ x: v.x, y: v.y, w: v.w, h: v.h, key: v.key && `/video/${shot.n}/${v.vi}/key.png`, url: `/video/${shot.n}/${v.vi}/${1 + Math.floor(t * shot.seconds * plan.fps) % v.count}.jpg` })),
     shake: [h * 0.04 * (Math.sin(w * 0.31 + 1) + 0.4 * Math.sin(w * 0.83 + 2)), h * 0.03 * (Math.sin(w * 0.37 + 4) + 0.4 * Math.sin(w * 0.97)), h * 0.02 * Math.sin(w * 0.23 + 3)],
   };
 }
@@ -103,7 +104,7 @@ async function open(plan) {
   const stage = join(STUDIO, 'stage.mjs');
   if (!existsSync(stage)) throw new Error(`make-mockup-studio is not at ${STUDIO}: put its folder beside this one, or set MOCKUP_STUDIO.`);
   const { openScene } = await import(pathToFileURL(stage));
-  const { browser, page } = await openScene({ captures: (path) => { const p = path.match(/^\/page\/(\d+)\.png$/), v = path.match(/^\/video\/(\d+)\/(\d+)\/(\d+\.jpg)$/); return p ? plan.pages[+p[1]] : v ? join(plan.shots[+v[1] - 1]?.videos.find((x) => x.vi === +v[2])?.dir || '', v[3]) : null; }, gpu: !!process.env.FILM_GPU });
+  const { browser, page } = await openScene({ captures: (path) => { const p = path.match(/^\/page\/(\d+)\.png$/), v = path.match(/^\/video\/(\d+)\/(\d+)\/(\d+\.jpg|key\.png)$/); const clip = v && plan.shots[+v[1] - 1]?.videos.find((x) => x.vi === +v[2]); return p ? plan.pages[+p[1]] : !clip ? null : v[3] === 'key.png' ? clip.key : join(clip.dir, v[3]); }, gpu: !!process.env.FILM_GPU });
   const frame = (cfg) => page.evaluate(async (c) => {
     const r = await window.renderShot({ ...c, type: 'image/jpeg' });
     return { url: r.url, seconds: r.stats.seconds, short: r.stats.captureFit.drawH < r.stats.captureFit.availH - 1 };

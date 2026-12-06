@@ -1,6 +1,6 @@
 // Draws the laptop's screen: a plain menu bar and a browser toolbar (both drawn here, not a real system's), then the capture.
 // Draws on the canvas c, again for each change. opts: clock, domain, dark, scroll (points down a tall capture),
-// overlays ([{ img, x, y, w, h, radius }] in page points).
+// overlays ([{ img, x, y, w, h }] in page points).
 // Returns how tall the page was drawn and how tall the space for it is.
 // Everything in points on a 1512 x 982 canvas drawn at 2x (3024 x 1964, the panel's pixel count).
 const FONT = '-apple-system, "SF Pro Text", "Helvetica Neue", Inter, "Segoe UI", sans-serif';
@@ -81,7 +81,7 @@ export function drawScreen(pageImg, c, opts = {}) {
   // pictures laid over the page where it has them, in page points: a playing video's current frame
   for (const o of opts.overlays || []) {
     const oy = py + o.y - (opts.scroll || 0);
-    g.save(); g.beginPath(); g.rect(0, py, w, availH); g.clip(); g.beginPath(); g.roundRect(o.x, oy, o.w, o.h, o.radius || 0); g.clip();
+    g.save(); g.beginPath(); g.rect(0, py, w, availH); g.clip();
     g.drawImage(o.img, o.x, oy, o.w, o.h); g.restore();
   }
   return { drawH, availH };
