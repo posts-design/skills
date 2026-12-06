@@ -112,6 +112,9 @@ The reference is scaffolding. Go through the card one line at a time and decide:
 Nothing of the maker's goes into the result: not their logo, name, words, picture or font files. When you are done
 nobody should take the two for the same company's work, and anyone should see they share a way of laying out a card.
 
+When a choice is still open (which words, which picture, light or dark), build two or three versions that differ in
+that one thing and show them together, so your person picks before you polish one.
+
 ## 5. Build and render
 
 One self-contained HTML page per image: a root element exactly the frame's size, positions and type set from the
