@@ -14,6 +14,22 @@ each set at the size a phone shows it.
 A set we posted on X in December 2026, made the way this skill describes. Real strip sets from X are collected at
 [posts.design/trends/tall-strips](https://posts.design/trends/tall-strips).
 
+## post-style
+
+Takes the look of one post, OG image or X header you like and builds yours in it. Your agent measures the reference:
+where things sit, how large the type is, which colours it uses and how much of the picture each takes. It writes that
+down as a short style card in numbers, then builds your image with your words, colours and logo at the exact size you
+need, and checks it beside the reference at the size a phone feed shows both.
+
+![Every’s light blue “We’re hiring” post beside a lavender “Free skills” post for posts.design with the same layout: large headline, three lines of text, a short list, a dark button and a picture running off the bottom](examples/post-style-every.png)
+
+[Every’s hiring post](https://posts.design/every-is-hiring-2026-11-24) (left) and a post for these skills made
+after it (right).
+
+Needs Node.js 18 or later and Playwright with Chromium; your agent tells you what it will install and asks first. The
+measure-first idea follows [extract-taste](https://github.com/ibelick/skills/tree/main/skills/extract-taste) by
+Julien Thibeaut, which does the same for whole websites.
+
 ## rebuild
 
 Turns a video you made into code you can edit. Your agent rebuilds it frame by frame: the type, shapes, interface,
