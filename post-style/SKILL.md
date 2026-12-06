@@ -1,6 +1,6 @@
 ---
 name: post-style
-description: Take the style of one social image your person likes - a post, an OG image (link preview) or an X header - as measured numbers, then make their own image in that style with their words, colours and logo, rendered at the exact size and checked at the size a phone feed shows it. Use when someone says "make our OG image look like this one", "a header in this style", "copy this post's look for us", asks for a share image, link preview, banner or announcement image after a reference, or asks why theirs looks weaker than one they admire.
+description: Take the style of one social image your person likes - a post, an OG image (link preview) or an X header - as measured numbers, then make their own image in that style with their words, colours and logo, rendered at the exact size and checked beside the reference. Use when someone says "make our OG image look like this one", "a header in this style", "copy this post's look for us", asks for a share image, link preview, banner or announcement image after a reference, or asks why theirs looks weaker than one they admire.
 argument-hint: "<the image you like, and what yours should say>"
 ---
 
@@ -143,11 +143,11 @@ each frame from the shares; don't stretch one into another. A header usually car
 M compare <reference> out/og.png out/compare.png
 ```
 
-It puts the reference and yours together, large, then both at the width a phone feed shows them; on a header it
-marks what X may crop and where the profile photo sits. Run `M lines` on your own render too, with the regions you
+It puts the reference and yours together: tall and square ones side by side, wide ones one above the other. On a
+header it marks what X may crop and where the profile photo sits. Run `M lines` on your own render too, with the regions you
 used on the reference, and put the two sets of numbers side by side. Look at it and fix the first difference in structure you see,
 then the next, in this order: where the text block sits, the size and weight of the largest type, line height and
-tracking, how much is left empty, the amount of accent colour, the logo's size. Then look only at the small pair:
+tracking, how much is left empty, the amount of accent colour, the logo's size. Then shrink the picture until each image is about as wide as a phone shows it:
 can you read yours as fast as the reference? Does one thing stand out, or three? Two or three rounds are usual.
 Stop when the next difference you see is one you chose in section 4.
 
