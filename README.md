@@ -30,6 +30,21 @@ Needs Node.js 18 or later and Playwright with Chromium; your agent tells you wha
 measure-first idea follows [extract-taste](https://github.com/ibelick/skills/tree/main/skills/extract-taste) by
 Julien Thibeaut, which does the same for whole websites.
 
+## make-mockup-studio
+
+Photographs your website on a laptop. Your agent captures the live page at the size a 14-inch screen shows it, puts it
+on a laptop in a real room and shoots it the way a camera would: the headline sharp, the edges and the room soft, a
+little grain. It makes two shots, straight on and a low close-up, for OG images, social posts or a 3000-pixel hero.
+
+![Two photos of a laptop screen showing the posts.design homepage in front of a blurred room: one from the front, one from below and the side with the headline in focus](examples/make-mockup-studio-posts-design.jpg)
+
+The posts.design homepage, straight on (left) and as a low close-up (right).
+
+Needs Node.js 18 or later and Playwright with Chromium. It downloads 27 MB once: the three.js 3D library and a room
+photo from Poly Haven. Your agent tells you what it will install and asks first. The method follows
+[photographing-software](https://github.com/ibelick/skills/tree/main/skills/photographing-software) and
+[device-frames](https://github.com/ibelick/skills/tree/main/skills/device-frames) by Julien Thibeaut.
+
 ## rebuild-video
 
 Turns a video you made into code you can edit. Your agent rebuilds it frame by frame: the type, shapes, interface,
