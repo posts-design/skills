@@ -13,9 +13,9 @@
 //   to       rack-focus only: the second thing, which the focus moves to
 //   side     "left" or "right": which way the camera turns or travels (shots alternate when it is left out)
 //   f        the lens opening, when the move's own is too soft or too sharp
-// "handheld": false at the top level holds the camera perfectly still. Needs ffmpeg for render.
+// The camera is steady. "handheld": true at the top level adds a faint, slow sway. Needs ffmpeg for render.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -60,10 +60,19 @@ function readPlan() {
     const scroll = [from, to].map((v) => Math.min(max, Math.max(0, v)));
     const on = s.on || [0.5, scroll[0] + 0.42], dirSign = s.side === 'left' ? -1 : s.side === 'right' ? 1 : i % 2 ? 1 : -1;
     if (s.move === 'rack-focus' && !s.to) throw new Error(`Shot ${n}: rack-focus needs "to", the second thing to focus on.`);
-    return { ...s, n, move, name: s.move, page: pages.indexOf(file), screen: { domain: side.domain || '', dark: !!side.dark }, scroll, on, dirSign, frames: Math.round(s.seconds * fps) };
+    // the page's videos this shot can see, each cut into frames at the film's rate (at most 8 seconds, then it loops)
+    const videos = (side.videos || []).map((v, vi) => ({ ...v, vi })).filter((v) => v.y + v.h > Math.min(...scroll) * VIEW && v.y < (Math.max(...scroll) + 1) * VIEW).map((v) => {
+      const dir = join(file + '.videos', `${v.vi}-${fps}fps`), w = Math.round(v.w) * 2, h = Math.round(v.h) * 2;
+      if (!existsSync(dir)) {
+        mkdirSync(dir, { recursive: true });
+        spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-t', '8', '-i', join(file + '.videos', v.file), '-vf', `fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-q:v', '4', join(dir, '%d.jpg')]);
+      }
+      return { ...v, dir, count: readdirSync(dir).length };
+    }).filter((v) => v.count);
+    return { ...s, n, move, videos, name: s.move, page: pages.indexOf(file), screen: { domain: side.domain || '', dark: !!side.dark }, scroll, on, dirSign, frames: Math.round(s.seconds * fps) };
   });
   if (!shots.length) throw new Error('The plan has no shots.');
-  return { W, H, fps, shots, pages, handheld: plan.handheld !== false };
+  return { W, H, fps, shots, pages, handheld: plan.handheld === true };
 }
 
 // where a place on the page sits on the screen (shares of its width and height) at a given scroll
@@ -84,7 +93,8 @@ function frameOf(plan, shot, t, clock, last) {
     W: plan.W, H: plan.H, page: `/page/${shot.page}.png`, screen: shot.screen, scroll: scroll * VIEW,
     fov: 36, tilt: 6, pitch: 'level', yaw: d * lerp(move.yaw[0], move.yaw[1], p), close: lerp(move.close[0], move.close[1], p),
     aim, focus, N: shot.f || move.f,
-    shake: [h * 0.12 * (Math.sin(w * 0.7 + 1) + 0.5 * Math.sin(w * 1.9 + 2)), h * 0.1 * (Math.sin(w * 0.9 + 4) + 0.5 * Math.sin(w * 2.3)), h * 0.06 * Math.sin(w * 0.5 + 3)],
+    videos: shot.videos.map((v) => ({ x: v.x, y: v.y, w: v.w, h: v.h, radius: v.radius, url: `/video/${shot.n}/${v.vi}/${1 + Math.floor(t * shot.seconds * plan.fps) % v.count}.jpg` })),
+    shake: [h * 0.04 * (Math.sin(w * 0.31 + 1) + 0.4 * Math.sin(w * 0.83 + 2)), h * 0.03 * (Math.sin(w * 0.37 + 4) + 0.4 * Math.sin(w * 0.97)), h * 0.02 * Math.sin(w * 0.23 + 3)],
   };
 }
 
@@ -93,7 +103,7 @@ async function open(plan) {
   const stage = join(STUDIO, 'stage.mjs');
   if (!existsSync(stage)) throw new Error(`make-mockup-studio is not at ${STUDIO}: put its folder beside this one, or set MOCKUP_STUDIO.`);
   const { openScene } = await import(pathToFileURL(stage));
-  const { browser, page } = await openScene({ captures: Object.fromEntries(plan.pages.map((file, i) => [`/page/${i}.png`, file])), gpu: !!process.env.FILM_GPU });
+  const { browser, page } = await openScene({ captures: (path) => { const p = path.match(/^\/page\/(\d+)\.png$/), v = path.match(/^\/video\/(\d+)\/(\d+)\/(\d+\.jpg)$/); return p ? plan.pages[+p[1]] : v ? join(plan.shots[+v[1] - 1]?.videos.find((x) => x.vi === +v[2])?.dir || '', v[3]) : null; }, gpu: !!process.env.FILM_GPU });
   const frame = (cfg) => page.evaluate(async (c) => {
     const r = await window.renderShot({ ...c, type: 'image/jpeg' });
     return { url: r.url, seconds: r.stats.seconds, short: r.stats.captureFit.drawH < r.stats.captureFit.availH - 1 };

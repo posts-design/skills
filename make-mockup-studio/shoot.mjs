@@ -68,7 +68,7 @@ async function capture() {
     });
     mkdirSync(dirname(resolve(out)), { recursive: true });
     const viewH = VIEW;
-    let pageH = viewH, parts = [];
+    let pageH = viewH, parts = [], videos = [];
     if (full) {
       // walk down the page once so pictures and reveal animations load, then hide the bars that would follow the scroll
       const total = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -81,14 +81,30 @@ async function capture() {
         const big = /^H[1-3]$/.test(el.tagName) || (/^(IMG|VIDEO)$/.test(el.tagName) ? b.width > 300 : b.height > 42 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)');
         return big && b.width > 0 && b.left >= 0 && b.right <= innerWidth && b.top + scrollY < maxY && cs.visibility !== 'hidden' ? { kind: el.tagName.toLowerCase(), text: t, x: Math.round(b.x), y: Math.round(b.y + scrollY), w: Math.round(b.width), h: Math.round(b.height) } : null;
       }).filter((p, i, all) => p && !all.slice(0, i).some((q) => q && q.x === p.x && q.y === p.y)).slice(0, 40), pageH);
+      // the page's videos, saved beside the capture so make-video-mockup can play them where they sit
+      const found = await page.evaluate((maxY) => [...document.querySelectorAll('video')].map((el) => {
+        const b = el.getBoundingClientRect(), src = el.currentSrc || el.src || el.querySelector('source')?.src || '';
+        let radius = 0;
+        for (let p = el; p && !radius && Math.abs(p.getBoundingClientRect().width - b.width) < 3; p = p.parentElement) radius = parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0;
+        return /^https?:/.test(src) && b.width > 80 && b.left >= 0 && b.right <= innerWidth && b.top + scrollY < maxY ? { src, x: b.x, y: b.y + scrollY, w: b.width, h: b.height, radius } : null;
+      }).filter(Boolean).slice(0, 30), pageH);
+      for (const v of found) {
+        try {
+          const r = await fetch(v.src, { headers: { referer: url } }), name = `${videos.length}${(new URL(v.src).pathname.match(/\.(mp4|webm|mov)$/i) || ['.mp4'])[0].toLowerCase()}`;
+          if (!r.ok || +r.headers.get('content-length') > 80e6) throw new Error(`${r.status}`);
+          mkdirSync(resolve(out + '.videos'), { recursive: true }); writeFileSync(join(out + '.videos', name), Buffer.from(await r.arrayBuffer()));
+          videos.push({ file: name, x: v.x, y: v.y, w: v.w, h: v.h, radius: v.radius });
+        } catch (e) { console.log(`A video on the page could not be saved (${v.src.slice(0, 80)}): it will show as a still.`); }
+      }
       if (total > pageH) console.log(`The page is ${Math.round(total / viewH)} screens long: captured the first ${MAX_SCREENS}.`);
     }
     await page.screenshot({ path: out, type: 'png', ...(full && { fullPage: true, clip: { x: 0, y: 0, width: SCREEN.w, height: pageH } }) });
     const [x, y, w, h] = info.headline?.box || [];
     const sharp = info.headline && [x / SCREEN.w, (x + w) / SCREEN.w, (SCREEN.chrome + y + h / 2) / SCREEN.h].map((v) => +v.toFixed(4));
-    writeFileSync(out + '.json', JSON.stringify({ url, domain: new URL(url).hostname.replace(/^www\./, ''), dark, sharp, ...(full && { screens: +(pageH / viewH).toFixed(2), parts }) }, null, 1));
+    writeFileSync(out + '.json', JSON.stringify({ url, domain: new URL(url).hostname.replace(/^www\./, ''), dark, sharp, ...(full && { screens: +(pageH / viewH).toFixed(2), parts, videos }) }, null, 1));
     console.log(`${out}  ${SCREEN.w * 2} × ${pageH * 2}  ${dark ? 'dark' : 'light'}${full ? `  ${(pageH / viewH).toFixed(1)} screens` : ''}`);
     // a place on the page as a film shot wants it: screens scrolled, then the point on the screen
+    if (videos.length) console.log(`  ${videos.length} videos saved in ${out}.videos: they play in a film wherever a shot shows them.`);
     for (const p of parts) console.log(`  ${p.kind.padEnd(6)} at ${(p.y / viewH).toFixed(2)} screens down, ${((p.x + p.w / 2) / SCREEN.w).toFixed(2)} across  ${p.w} × ${p.h}  ${p.text}`);
     console.log(info.headline ? `headline: "${info.headline.text}" at ${info.headline.box.join(',')}` : 'No headline found: pass --focus to photo.');
     for (const c of info.covering) console.log(`Covers part of the page: ${c.selector} at ${c.box.join(',')} "${c.text}". If it is a banner or a pop-up, capture again with --hide "${c.selector}".`);

@@ -163,12 +163,13 @@ async function setup() {
   R = { renderer, scene, rig, lid, screenMat, sun, bright, scr, tex, pages: {}, shown: '' };
   return R;
 }
-// puts a capture on the screen, scrolled cfg.scroll points down; redrawn only when the page or the scroll changes
+// puts a capture on the screen, scrolled cfg.scroll points down; redrawn only when the page, the scroll or a video frame changes
 async function showPage(S, cfg) {
-  const path = cfg.page || '/capture.png', scroll = cfg.scroll || 0, key = path + '@' + scroll;
+  const path = cfg.page || '/capture.png', scroll = cfg.scroll || 0, videos = cfg.videos || [], key = path + '@' + scroll + videos.map((v) => v.url);
   if (S.shown === key) return;
   const img = S.pages[path] || (S.pages[path] = await loadImg(path));
-  S.fit = drawScreen(img, S.scr, { ...window.screenOptions, ...cfg.screen, scroll }); S.tex.needsUpdate = true; S.shown = key;
+  const overlays = await Promise.all(videos.map(async (v) => ({ ...v, img: await loadImg(v.url) })));   // cfg.videos: this frame of each video on the page
+  S.fit = drawScreen(img, S.scr, { ...window.screenOptions, ...cfg.screen, scroll, overlays }); S.tex.needsUpdate = true; S.shown = key;
 }
 const scrPt = (lid, fx, fy) => lid.localToWorld(new THREE.Vector3(SX0 + fx * D.sw, SY0 + (1 - fy) * D.sh, 0.00006));
 // the lid leans back, the whole set turns so the chosen side of the room is behind it, the camera looks at cfg.aim

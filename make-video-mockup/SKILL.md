@@ -8,7 +8,7 @@ argument-hint: "<the page to film, and where the video will go>"
 
 Page URLs go in. Out comes a 12-to-30-second video of those pages on a 14-inch laptop, filmed in close: the screen
 fills the frame, the camera pushes in, turns, slides and scrolls, and shots are joined by hard cuts. It is silent. It
-films pages as still captures, so it shows scrolling and camera moves, not clicks, typing or playing video. It does
+films pages as captures, so it shows scrolling, camera moves and the page's own videos playing, not clicks or typing. It does
 not show phones, hands, desks or the whole laptop; say so when someone asks for those.
 
 Film your person's own product, or pages they have the right to show. Never film a checkout, a sign-in or an account
@@ -42,7 +42,9 @@ can look at: each heading, button and large picture with how far down the page i
 Add `--dark` for the page's dark version and `--hide "<selector>"` for a cookie banner, a pop-up or a chat bubble.
 
 Look at the capture before going on. Blank bands or empty cards mean the page was caught before it finished: capture
-again, and plan no shot on a part that stays blank. A video on the page shows as its still poster, or as an empty box.
+again, and plan no shot on a part that stays blank. Videos on the page are saved beside the capture
+and play from the start in every shot that shows them; the capture says how many it saved. Any video it could not
+save shows as its still poster or an empty box.
 
 The homepage usually holds the whole story. Add another page only when it shows something the homepage does not.
 

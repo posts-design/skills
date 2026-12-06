@@ -51,7 +51,7 @@ Films your website on a laptop. Your agent captures the page from top to bottom,
 up close, a turn across the page as it scrolls, a slide along a row of cards, a pull back to the whole screen) and
 renders it frame by frame into a silent MP4 with hard cuts, 12 to 30 seconds long.
 
-![A short video of the posts.design homepage on a laptop screen: a close-up of the headline, the page scrolling at an angle, close-ups of posts in the grid, and a pull back to the whole page](examples/make-video-mockup-posts-design.webp)
+![A short video of the posts.design homepage on a laptop screen: a close-up of the headline, the page scrolling at an angle, close-ups of video posts playing in the grid, and a pull back to the whole page](examples/make-video-mockup-posts-design.webp)
 
 The posts.design homepage in six shots.
 

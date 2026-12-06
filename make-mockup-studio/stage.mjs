@@ -10,10 +10,10 @@ export const ASSETS = process.env.MOCKUP_ASSETS || join(HERE, 'assets');
 export const ASSET_FILES = ['three.module.js', 'RGBELoader.js', 'room.hdr'];
 export const launch = (args = []) => chromium.launch({ args, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.CHROME ? { channel: process.env.CHROME } : {}) });
 
-const TYPES = { '.js': 'text/javascript', '.png': 'image/png', '.hdr': 'application/octet-stream' };
+const TYPES = { '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.hdr': 'application/octet-stream' };
 const PAGE = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style><script type="importmap">{"imports":{"three":"/assets/three.module.js"}}</script><script type="module" src="/scene.js"></script>';
 
-// captures: { '/capture.png': file, ... }, the pictures the scene may load. screen: the drawn bars' domain and dark.
+// captures: { '/capture.png': file, ... } or a function from path to file: the pictures the scene may load. screen: the drawn bars' domain and dark.
 // Software WebGL unless gpu is set, so a picture is the same on every machine. Returns { browser, page }.
 export async function openScene({ captures, screen = {}, gpu = false }) {
   for (const f of ASSET_FILES) if (!existsSync(join(ASSETS, f))) throw new Error(`${join(ASSETS, f)} is missing: run "node ${join(HERE, 'shoot.mjs')} setup" first.`);
@@ -24,7 +24,7 @@ export async function openScene({ captures, screen = {}, gpu = false }) {
     await page.route('**/*', (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: PAGE });
-      const file = captures[path] || (/^\/assets\/[\w.]+$/.test(path) ? join(ASSETS, path.slice(8)) : /^\/(scene|screen)\.js$/.test(path) ? join(HERE, path) : null);
+      const file = (typeof captures === 'function' ? captures(path) : captures[path]) || (/^\/assets\/[\w.]+$/.test(path) ? join(ASSETS, path.slice(8)) : /^\/(scene|screen)\.js$/.test(path) ? join(HERE, path) : null);
       if (!file || !existsSync(file)) return route.fulfill({ status: 404, body: '' });
       route.fulfill({ contentType: TYPES[extname(file)], body: readFileSync(file) });
     });
