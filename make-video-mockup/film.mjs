@@ -43,6 +43,21 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const glide = (t, land) => { const a = 0.25, norm = 1 - a / 2 - (land ? a / 2 : 0); return t < a ? t * t / (2 * a) / norm : land && t > 1 - a ? 1 - (1 - t) ** 2 / (2 * a) / norm : (t - a / 2) / norm; };
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
+// Where a video first has something in it, in seconds: the first moment its picture holds at least half the detail
+// of its busier moments. A video that opens on a blank card would otherwise play blank through a short shot.
+function busyFrom(video) {
+  const PER = 4, W = 32, H = 18;
+  const raw = spawnSync('ffmpeg', ['-loglevel', 'error', '-t', '30', '-i', video, '-vf', `fps=${PER},scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 24 }).stdout || Buffer.alloc(0);
+  const detail = [];
+  for (let o = 0; o + W * H <= raw.length; o += W * H) {
+    let sum = 0, sq = 0;
+    for (let i = o; i < o + W * H; i++) { sum += raw[i]; sq += raw[i] * raw[i]; }
+    detail.push(Math.sqrt(Math.max(0, sq / (W * H) - (sum / (W * H)) ** 2)));
+  }
+  const busy = [...detail].sort((a, b) => a - b)[Math.floor(detail.length * 0.75)] || 0;
+  return Math.max(0, detail.findIndex((d) => d >= busy / 2)) / PER;
+}
+
 function readPlan() {
   if (!planFile || !out || !existsSync(planFile)) usage();
   const plan = JSON.parse(readFileSync(planFile, 'utf8')), dir = dirname(resolve(planFile));
@@ -60,12 +75,13 @@ function readPlan() {
     const scroll = [from, to].map((v) => Math.min(max, Math.max(0, v)));
     const on = s.on || [0.5, scroll[0] + 0.42], dirSign = s.side === 'left' ? -1 : s.side === 'right' ? 1 : i % 2 ? 1 : -1;
     if (s.move === 'rack-focus' && !s.to) throw new Error(`Shot ${n}: rack-focus needs "to", the second thing to focus on.`);
-    // the page's videos this shot can see, each cut into frames at the film's rate (at most 8 seconds, then it loops)
+    // the page's videos this shot can see, each cut into frames at the film's rate: 8 seconds from where the video
+    // first has something in it (many open on a blank card), then it loops
     const videos = (side.videos || []).map((v, vi) => ({ ...v, vi })).filter((v) => v.y + v.h > Math.min(...scroll) * VIEW && v.y < (Math.max(...scroll) + 1) * VIEW).map((v) => {
       const dir = join(file + '.videos', `${v.vi}-${fps}fps`), w = Math.round(v.w) * 2, h = Math.round(v.h) * 2;
       if (!existsSync(dir)) {
         mkdirSync(dir, { recursive: true });
-        spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-t', '8', '-i', join(file + '.videos', v.file), '-vf', `fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-q:v', '4', join(dir, '%d.jpg')]);
+        spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(busyFrom(join(file + '.videos', v.file))), '-t', '8', '-i', join(file + '.videos', v.file), '-vf', `fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-q:v', '4', join(dir, '%d.jpg')]);
       }
       const key = join(file + '.videos', `${v.vi}-key.png`);
       return { ...v, dir, key: existsSync(key) && key, count: readdirSync(dir).length };

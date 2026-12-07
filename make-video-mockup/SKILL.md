@@ -43,7 +43,7 @@ Add `--dark` for the page's dark version and `--hide "<selector>"` for a cookie 
 
 Look at the capture before going on. Blank bands or empty cards mean the page was caught before it finished: capture
 again, and plan no shot on a part that stays blank. Videos on the page are saved beside the capture
-and play from the start in every shot that shows them; the capture says how many it saved. Any video it could not
+and play from their first frame that is not blank in every shot that shows them; the capture says how many it saved. Any video it could not
 save shows as its still poster or an empty box.
 
 The homepage usually holds the whole story. Add another page only when it shows something the homepage does not.

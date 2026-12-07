@@ -94,16 +94,28 @@ async function capture() {
           videos.push({ file: name, x: v.x, y: v.y, w: v.w, h: v.h });
         } catch { console.log(`A video on the page could not be saved (${v.src.slice(0, 80)}): it will show as a still.`); }
       }
-      // Each saved video's exact outline: emptied and filled with one flat colour, the page itself cuts it to the
-      // card's rounded corners and draws its badges over it. That picture is the video's key, <n>-key.png.
-      await page.evaluate(() => document.querySelectorAll('video').forEach((el) => { el.removeAttribute('poster'); el.removeAttribute('src'); el.replaceChildren(); el.load(); el.style.background = '#f0f'; }));
-      await page.waitForTimeout(300);
-      for (const [i, v] of videos.entries()) await page.screenshot({ path: join(out + '.videos', `${i}-key.png`), type: 'png', fullPage: true, clip: { x: v.x, y: v.y, width: v.w, height: v.h } });
-      // then it is taken out of the capture, so what lies under it (its poster, or the card) shows as its still
+      // a video is taken out of the capture, so what the page shows in its place (its poster, or the card) is its still
       await page.evaluate(() => document.querySelectorAll('video').forEach((el) => { el.style.visibility = 'hidden'; }));
       if (total > pageH) console.log(`The page is ${Math.round(total / viewH)} screens long: captured the first ${MAX_SCREENS}.`);
     }
     await page.screenshot({ path: out, type: 'png', ...(full && { fullPage: true, clip: { x: 0, y: 0, width: SCREEN.w, height: pageH } }) });
+    // Each saved video's exact outline: emptied and filled with one flat colour, the page itself cuts it to the
+    // card's rounded corners and draws its badges over it. That picture is the video's key, <n>-key.png. A still
+    // the page lays over a video until it plays (anything covering most of it) is put aside for the key picture.
+    if (videos.length) {
+      await page.evaluate(() => document.querySelectorAll('video').forEach((el) => {
+        el.removeAttribute('poster'); el.removeAttribute('src'); el.replaceChildren(); el.load();
+        el.style.cssText += ';background:#f0f!important;opacity:1!important;visibility:visible!important';
+        const at = el.getBoundingClientRect(), covers = (r) => Math.max(0, Math.min(r.right, at.right) - Math.max(r.left, at.left)) * Math.max(0, Math.min(r.bottom, at.bottom) - Math.max(r.top, at.top)) > at.width * at.height * 0.8;
+        let card = el.parentElement;
+        while (card.parentElement && covers(card.parentElement.getBoundingClientRect()) && card.parentElement.getBoundingClientRect().width < at.width * 1.2) card = card.parentElement;
+        for (const still of card.querySelectorAll('img, picture, canvas')) {
+          if (covers(still.getBoundingClientRect())) { still.style.visibility = 'hidden'; }
+        }
+      }));
+      await page.waitForTimeout(300);
+      for (const [i, v] of videos.entries()) await page.screenshot({ path: join(out + '.videos', `${i}-key.png`), type: 'png', fullPage: true, clip: { x: v.x, y: v.y, width: v.w, height: v.h } });
+    }
     const [x, y, w, h] = info.headline?.box || [];
     const sharp = info.headline && [x / SCREEN.w, (x + w) / SCREEN.w, (SCREEN.chrome + y + h / 2) / SCREEN.h].map((v) => +v.toFixed(4));
     writeFileSync(out + '.json', JSON.stringify({ url, domain: new URL(url).hostname.replace(/^www\./, ''), dark, sharp, ...(full && { screens: +(pageH / viewH).toFixed(2), parts, videos }) }, null, 1));
