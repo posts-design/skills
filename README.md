@@ -6,8 +6,8 @@ agents that read skills can follow. They work on their own, with no account.
 ## x-strips
 
 Makes a set of tall image strips for X: six to ten narrow images posted together, one idea per strip (tools, sites,
-formats, lessons), from real pictures and checked facts. It includes the page template and a render script, and checks
-each set at the size a phone shows it.
+formats, lessons, numbers), built around real pictures, drawings, charts or big numbers, with checked facts. It
+includes the page template and a render script, and checks each set at the size a phone shows it.
 
 ![Six light strips, one per design reference site: posts.design, Mobbin, Rebrand Gallery, Details, 60fps and Bencho, each with a phone capture of the site](examples/x-strips-reference-sites.jpg)
 

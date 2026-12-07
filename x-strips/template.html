@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  x-strips template. One file, no build step, no network needed.
+  x-strips template. One file, no build step. It loads two free fonts from Google Fonts unless you set your own.
   Edit SET below, put your pictures next to this file, then render with render.mjs
   (or any browser screenshot, see SKILL.md).
 
@@ -41,17 +41,28 @@ body.one .row{padding:0;gap:0}
      color:var(--bg);background:var(--fg);padding:6px 9px 5px;border-radius:99px}
 .icon{width:52px;height:52px;border-radius:13px;margin-top:30px;display:block;object-fit:cover;
       outline:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
-h1{font:600 40px/1.12 var(--sans);letter-spacing:-.035em;margin-top:18px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+h1{font:600 var(--name,40px)/1.12 var(--sans);letter-spacing:-.035em;margin-top:18px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+h1:has(+ .say),.line:has(+ .say){margin-bottom:22px}   /* a name set straight above the statement */
 .line{font:400 17px/1.36 var(--sans);color:var(--mu);margin-top:12px;letter-spacing:-.008em;height:70px;overflow:hidden}
 
-/* The picture: about a third of the strip. Two shapes. */
-.pic{margin-top:22px;height:840px;display:flex;flex-direction:column;align-items:center}
+/* What carries the strip: about 40% of its height. One kind for the whole set. */
+.pic{margin-top:22px;height:var(--carrier,840px);display:flex;flex-direction:column;align-items:center;flex:none}
+.pic .box{height:calc(var(--carrier,840px) - 40px);display:flex;align-items:center;justify-content:center;width:100%}
 .phone{width:299px;border-radius:42px;padding:7px;background:var(--bezel);
        box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 18%,transparent)}
-.phone img{display:block;width:285px;height:800px;border-radius:35px;object-fit:cover;object-position:top}
-.frame{width:279px;height:800px;border-radius:14px;overflow:hidden;
+.phone img{display:block;width:285px;height:calc(var(--carrier,840px) - 54px);border-radius:35px;object-fit:cover;object-position:top}
+.frame{width:279px;height:100%;border-radius:14px;overflow:hidden;
        outline:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
-.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.frame img,.bleed img{display:block;width:100%;height:100%;object-fit:cover}
+.bleed{width:319px;height:100%;margin:0 -20px;flex:none}           /* a picture edge to edge */
+.draw{width:279px;height:100%}                                      /* your own HTML or SVG: a wireframe, a chart, a diagram */
+.draw>*{width:100%;height:100%;display:block}
+.stack{width:279px;height:100%;display:flex;flex-direction:column;gap:8px}  /* wide pictures, one above the other */
+.stack img{flex:1 1 0;min-height:0;width:100%;display:block;object-fit:cover;border-radius:12px;
+           outline:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
+.big{width:279px;text-align:left}
+.big b{display:block;font:600 112px/.95 var(--sans);letter-spacing:-.05em;color:var(--accent,var(--fg))}
+.big span{display:block;font:400 20px/1.3 var(--sans);color:var(--mu);margin-top:14px}
 .credit{margin-top:13px;font:500 12px/1 var(--mono);letter-spacing:.02em;color:var(--mu);
         max-width:299px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -71,9 +82,23 @@ h1{font:600 40px/1.12 var(--sans);letter-spacing:-.035em;margin-top:18px;white-s
 .meta{margin-top:auto;height:112px;padding-top:22px;border-top:1px solid color-mix(in srgb,var(--fg) 13%,transparent);
       display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .meta p{font:500 15.5px/1.35 var(--sans);margin-top:10px;letter-spacing:-.005em}
-.foot{margin-top:40px;display:flex;justify-content:space-between;align-items:center;
+.foot{margin-top:40px;display:flex;justify-content:space-between;align-items:center;gap:12px;white-space:nowrap;color:var(--footfg,inherit);
       font:400 15px/1 var(--sans);letter-spacing:-.01em}
-.foot img{height:24px;width:auto;display:block}
+.foot img{height:var(--mark,24px);width:auto;display:block}
+/* One word of a sentence spelled across the row, one word a strip. */
+.word{height:var(--wordh,300px);display:flex;align-items:center;justify-content:center;flex:none;
+      font:600 58px/1 var(--sans);letter-spacing:-.04em;white-space:nowrap}
+.gap{flex:1 1 0;min-height:22px}
+/* Blocks set on a card, for a row whose ground is one picture running across every strip. */
+.card{background:var(--card,#fff);color:var(--cardfg,#111110);--fg:var(--cardfg,#111110);--mu:var(--cardmu,#62615c);
+      border-radius:18px;padding:22px 18px 20px;margin:0 -8px;display:flex;flex-direction:column;flex:none;
+      transform:translateY(var(--rise,0px))}
+.card h1{font-size:30px;margin-top:10px;white-space:normal}
+.card .line{height:auto;font-size:16px}
+.card .say{height:auto;margin-top:22px}.card .say p{font-size:26px;line-height:1.12}
+.card .list{height:auto;margin-top:22px}.card .list li{padding:13px 0;font-size:17px}
+.card .meta{height:auto;margin-top:22px}
+.card .pic{margin-top:18px}
 /* Text that runs past its block is outlined in red, so it shows in any screenshot. */
 .over{outline:3px solid #e5484d;outline-offset:2px}
 
@@ -92,17 +117,44 @@ body.feed{background:#000;padding:40px}
 <div class="row" id="row"></div>
 <script>
 /* ---------------------------------------------------------------------------
-   Edit this. Every strip has the same blocks at the same heights; leave a
-   block empty ('' or []) to hide it on every strip, not just one.
+   Edit this. A set chooses its blocks once, in `layout`, and every strip fills
+   the same blocks at the same heights. Leave a block out of `layout` to drop it
+   from the whole set.
 --------------------------------------------------------------------------- */
 const SET = {
-  // All light or all dark, never mixed. Two close tones alternating give the row rhythm.
+  // The strips take these in turn, however many there are: two close tones alternate, one per strip gives
+  // each its own colour. A strip can also set its own `ground`, `fg` and `mu` (light type on a dark colour).
   grounds: ['#f2f1ed', '#e5e4df'],     // dark: ['#0f0f0e', '#1a1a19']
   fg: '#111110', mu: '#62615c', bezel: '#d9d8d2',   // dark: fg '#f4f3ef', mu '#a3a29c', bezel '#3a3a37'
+  // nameSize: 30,                     // px; 40 fits about 13 characters on one line, 30 about 18
+  // accent: '#5b4bff',                // the big number's colour, when you use one
+
+  // The blocks, top to bottom. Any order, any subset:
+  //   'top'        the strip's number and a short tag
+  //   'title'      icon, name and one line
+  //   'word'       one word of a sentence spelled across the row
+  //   'carrier'    what carries the strip: a picture, a drawing or a big number (see `carrier` on a strip)
+  //   'statement'  one takeaway sentence, set big
+  //   'list'       a short list, one row in bold
+  //   'meta'       two small facts side by side
+  //   'gap'        spare height: an empty field of the ground, pushing what follows to the bottom
+  //   'foot'       your mark and name
+  //   ['title', 'statement', ...]   blocks set together on one card
+  layout: ['top', 'title', 'carrier', 'statement', 'list', 'meta', 'foot'],
+  carrierHeight: 840,                  // px of 1998, credit line included (the picture gets 40 px less); about 40% of the strip or more
+  wordHeight: 300,
+
+  // One ground running across the whole row in place of `grounds`: any CSS background, laid out once
+  // over all the strips (319 px each) and cut where they meet. A gradient, a picture
+  // ("url(img/row.jpg) center/cover"), or `svg`: a drawing 319 x strips wide and 1998 tall.
+  // canvas: { css: 'linear-gradient(90deg,#efeaff,#5b4bff)' },
+  // canvas: { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1914 1998">...</svg>' },
+  // card: '#ffffff', cardfg: '#111110', cardmu: '#62615c',   // the card's colours
+
   statementLabel: 'Use it when',
   listLabel: 'What you get',
   metaLabels: ['Pricing', 'Skip for'],
-  footer: { mark: '', text: 'yourbrand.com' },   // mark: path to your logo file (SVG or PNG), or ''
+  footer: { mark: '', text: 'yourbrand.com' },   // mark: path to your logo file (SVG or PNG), or ''; markHeight: px (24); color: for a footer on a dark part of a canvas
   caption: 'The lead post, as you will post it, for the feed view.',
   handle: 'Your Name', at: '@you',
   strips: [
@@ -111,13 +163,24 @@ const SET = {
       icon: 'img/icon-01.png',            // optional: a real app or site icon
       name: 'Product name',
       line: 'What it is, in one plain sentence.',
-      picture: { kind: 'phone', src: 'img/01.jpg' },   // kind: 'phone' (a phone-width capture) or 'frame' (any real picture)
-      credit: 'product.com',              // where the picture comes from: a domain or @handle
+      // What carries this strip. Use one kind across the set:
+      //   { kind: 'phone', src }   a phone-width capture in a phone
+      //   { kind: 'frame', src }   any real picture in a rounded frame
+      //   { kind: 'bleed', src }   a picture edge to edge
+      //   { kind: 'stack', srcs: [a, b, c] }   two to four wide pictures, one above the other
+      //   { kind: 'draw', html }   your own HTML or SVG, stretched to 279 px wide and carrierHeight - 40 tall
+      //   { kind: 'number', value: '11x', caption: 'against what' }
+      carrier: { kind: 'phone', src: 'img/01.jpg' },
+      credit: 'product.com',              // where a picture comes from: a domain or @handle
+      word: 'Word',                       // for the 'word' block
       statement: 'You want the one line to remember.',   // a full sentence, capital first, under ~50 characters
       list: ['First fact, checked today', 'Second fact', 'Third fact', 'Fourth fact'],  // ~26 characters a row, ~23 for the bold one
       key: 0,                             // index of the list row to set in bold, or -1
       meta: ['Free plan<br>Pro $10/mo', 'What it<br>is not for'],  // two short lines each, ~16 characters a line
       // metaLabels: ['Price', 'Skip for'],  // optional: this strip's own labels
+      // ground: '#1b2a6b', fg: '#ffffff', mu: '#c9cdea',   // this strip's own colours
+      // rise: -40,                       // moves this strip's card up (minus) or down, to follow a canvas
+      // wordAt: 120,                     // px from the top of the word block to this strip's word, to follow a canvas
     },
   ],
 };
@@ -125,34 +188,52 @@ const SET = {
 
 const esc = s => String(s ?? '');
 const pad = n => String(n).padStart(2, '0');
+const W = 319, H = 1998;
+
+function carrier(s) {
+  const c = s.carrier || s.picture || {};   // `picture` is the earlier name
+  const inner =
+    c.kind === 'number' ? `<div class="big"><b>${esc(c.value)}</b><span>${esc(c.caption)}</span></div>` :
+    c.kind === 'draw' ? `<div class="draw">${c.html || ''}</div>` :
+    c.kind === 'stack' ? `<div class="stack">${(c.srcs || []).map(u => `<img src="${u}" alt="">`).join('')}</div>` :
+    !c.src ? '' :
+    c.kind === 'frame' ? `<div class="frame"><img src="${c.src}" alt=""></div>` :
+    c.kind === 'bleed' ? `<div class="bleed"><img src="${c.src}" alt=""></div>` :
+    `<div class="phone"><img src="${c.src}" alt=""></div>`;
+  return `<div class="pic"><div class="box">${inner}</div>${s.credit ? `<div class="credit">${s.credit}</div>` : ''}</div>`;
+}
+
+function block(name, s, i) {
+  if (Array.isArray(name)) return `<div class="card" style="--rise:${s.rise || 0}px">${name.map(n => block(n, s, i)).join('')}</div>`;
+  switch (name) {
+    case 'top': return `<div class="top"><span class="num">${pad(i + 1)}</span>${s.tag ? `<span class="tag">${s.tag}</span>` : ''}</div>`;
+    case 'title': return `${SET.strips.some(x => x.icon) ? `<img class="icon" src="${s.icon || 'data:,'}" alt="">` : ''}<h1>${esc(s.name)}</h1>${s.line ? `<p class="line">${esc(s.line)}</p>` : ''}`;
+    case 'word': return `<div class="word"${s.wordAt != null ? ` style="align-items:flex-start;padding-top:${s.wordAt}px"` : ''}>${esc(s.word)}</div>`;
+    case 'carrier': return carrier(s);
+    case 'statement': return s.statement ? `<div class="say"><div class="lab">${SET.statementLabel}</div><p>${s.statement}</p></div>` : '';
+    case 'list': return (s.list || []).length ? `<div class="list"><div class="lab">${SET.listLabel}</div><ol>${s.list.map((t, j) =>
+      `<li class="${j === s.key ? 'key' : ''}"><b>${pad(j + 1)}</b><span>${t}</span></li>`).join('')}</ol></div>` : '';
+    case 'meta': return (s.meta || []).length ? `<div class="meta">${s.meta.map((t, j) =>
+      `<div><div class="lab">${(s.metaLabels || SET.metaLabels)[j] || ''}</div><p>${t}</p></div>`).join('')}</div>` : '';
+    case 'gap': return '<div class="gap"></div>';
+    case 'foot': return `<div class="foot">${SET.footer.mark ? `<img src="${SET.footer.mark}" alt="">` : `<span>${SET.at}</span>`}<span>${SET.footer.text}</span></div>`;
+    default: return '';
+  }
+}
 
 function strip(s, i) {
-  const bg = SET.grounds[i % SET.grounds.length];
-  const pic = s.picture?.src
-    ? (s.picture.kind === 'frame'
-        ? `<div class="frame"><img src="${s.picture.src}" alt=""></div>`
-        : `<div class="phone"><img src="${s.picture.src}" alt=""></div>`)
-    : '';
-  const list = (s.list || []).length
-    ? `<div class="list"><div class="lab">${SET.listLabel}</div><ol>${s.list.map((t, j) =>
-        `<li class="${j === s.key ? 'key' : ''}"><b>${pad(j + 1)}</b><span>${t}</span></li>`).join('')}</ol></div>`
-    : '';
-  const meta = (s.meta || []).length
-    ? `<div class="meta">${s.meta.map((t, j) => `<div><div class="lab">${(s.metaLabels || SET.metaLabels)[j] || ''}</div><p>${t}</p></div>`).join('')}</div>`
-    : '';
-  const icon = SET.strips.some(x => x.icon) ? `<img class="icon" src="${s.icon || 'data:,'}" alt="">` : '';
-  const mark = SET.footer.mark ? `<img src="${SET.footer.mark}" alt="">` : `<span>${SET.at}</span>`;
-  return `<section class="s" id="s${pad(i + 1)}" style="--bg:${bg};--fg:${SET.fg};--mu:${SET.mu};--bezel:${SET.bezel}">
-    <div class="top"><span class="num">${pad(i + 1)}</span>${s.tag ? `<span class="tag">${s.tag}</span>` : ''}</div>
-    ${icon}
-    <h1>${esc(s.name)}</h1>
-    <p class="line">${esc(s.line)}</p>
-    <div class="pic">${pic}${s.credit ? `<div class="credit">${s.credit}</div>` : ''}</div>
-    ${s.statement ? `<div class="say"><div class="lab">${SET.statementLabel}</div><p>${s.statement}</p></div>` : ''}
-    ${list}
-    ${meta}
-    <div class="foot">${mark}<span>${SET.footer.text}</span></div>
-  </section>`;
+  const n = SET.strips.length, cv = SET.canvas;
+  // one ground across the row: the same background on every strip, moved left by the strips before it
+  const ground = !cv ? `--bg:${s.ground || SET.grounds[i % SET.grounds.length]}` :
+    `--bg:transparent;background:${cv.svg ? `url('data:image/svg+xml,${encodeURIComponent(cv.svg).replace(/'/g, '%27')}')` : cv.css};background-size:${n * W}px ${H}px;background-position:${-i * W}px 0;background-repeat:no-repeat`;
+  const vars = Object.entries({
+    fg: s.fg || SET.fg, mu: s.mu || SET.mu, bezel: SET.bezel,
+    carrier: `${SET.carrierHeight || 840}px`, wordh: `${SET.wordHeight || 300}px`,
+    accent: SET.accent, card: SET.card, cardfg: SET.cardfg, cardmu: SET.cardmu, footfg: SET.footer.color,
+    name: SET.nameSize && `${SET.nameSize}px`, mark: SET.footer.markHeight && `${SET.footer.markHeight}px`,
+  }).filter(([, v]) => v).map(([k, v]) => `--${k}:${v}`).join(';');
+  const layout = SET.layout || ['top', 'title', 'carrier', 'statement', 'list', 'meta', 'foot'];
+  return `<section class="s" id="s${pad(i + 1)}" style="${ground};${vars}">${layout.map(b => block(b, s, i)).join('')}</section>`;
 }
 
 const q = new URLSearchParams(location.search);
@@ -179,7 +260,7 @@ if (q.get('strip')) {
 document.fonts.ready.then(() => {
   const bad = [];
   document.querySelectorAll('.row .s').forEach(strip => {
-    strip.querySelectorAll('h1, .line, .say, .list, .meta').forEach(el => {
+    strip.querySelectorAll('h1, .line, .say, .list, .meta, .word, .big').forEach(el => {
       const box = el.getBoundingClientRect();
       const spill = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 ||
         [...el.querySelectorAll('*')].some(c => c.getBoundingClientRect().bottom > box.bottom + 1);

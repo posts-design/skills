@@ -1,17 +1,19 @@
 // Renders every strip in a template page to PNG at 2x, plus the feed preview.
-//   npm i -D playwright && npx playwright install chromium   (once; or set CHROME=chrome to use your installed Chrome)
+//   npm i -D playwright && npx playwright install chromium   (once; or set CHROME=chrome to use your installed Chrome, or CHROME_PATH=/path/to/chrome)
 //   node render.mjs strips.html out/
-// Writes out/01.png ... (638 x 3996), out/feed.png (the row as a phone feed shows it) and out/row.png.
+// Writes out/01.png ... (638 x 3996), out/feed.png (a phone feed: the first four or so strips at 80 px)
+// and out/row.png (every strip side by side, to judge the whole row).
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [page_, out = 'out'] = process.argv.slice(2);
+const [page_, out_ = 'out'] = process.argv.slice(2);
+const out = out_.replace(/\/+$/, '') || '.';
 if (!page_) { console.error('usage: node render.mjs strips.html [out/]'); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
-const browser = await chromium.launch(process.env.CHROME ? { channel: process.env.CHROME } : {});
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.CHROME ? { channel: process.env.CHROME } : {});
 const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1400, height: 2100 } });
 await page.goto(pathToFileURL(resolve(page_)).href);
 await page.waitForSelector('body[data-ready="1"]');
