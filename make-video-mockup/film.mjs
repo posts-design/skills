@@ -12,6 +12,7 @@
 //   on       what the camera looks at, as the capture lists it: [across, screens down the page]
 //   to       rack-focus only: the second thing, which the focus moves to
 //   side     "left" or "right": which way the camera turns or travels (shots alternate when it is left out)
+//   close    how near the camera gets, 0.3 (very close) to 1 (the whole screen), when the move's own is too near or too far
 //   f        the lens opening, when the move's own is too soft or too sharp
 // The camera is steady. "handheld": true at the top level adds a faint, slow sway. Needs ffmpeg for render.
 import { spawn, spawnSync } from 'node:child_process';
@@ -74,6 +75,7 @@ function readPlan() {
     const max = Math.max(0, (side.screens || 1) - 1), [from, to = from + (move.by || 0)] = [].concat(s.scroll ?? 0);
     const scroll = [from, to].map((v) => Math.min(max, Math.max(0, v)));
     const on = s.on || [0.5, scroll[0] + 0.42], dirSign = s.side === 'left' ? -1 : s.side === 'right' ? 1 : i % 2 ? 1 : -1;
+    if (s.close != null && !(s.close >= 0.3 && s.close <= 1)) throw new Error(`Shot ${n}: "close" must be between 0.3 and 1.`);
     if (s.move === 'rack-focus' && !s.to) throw new Error(`Shot ${n}: rack-focus needs "to", the second thing to focus on.`);
     // the page's videos this shot can see, each cut into frames at the film's rate: 8 seconds from where the video
     // first has something in it (many open on a blank card), then it loops
@@ -96,6 +98,9 @@ function readPlan() {
 const onScreen = ([x, down], scroll) => [x, (SCREEN.chrome + (down - scroll) * VIEW) / SCREEN.h];
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
+// a shot's own "close" replaces the near end of its move: where a push-in ends, where a pull-out starts
+const closeOf = ({ move, close }) => close ? (move.close[0] < move.close[1] ? [close, move.close[1]] : move.close[0] > move.close[1] ? [move.close[0], close] : [close, close]) : move.close;
+
 // One frame's camera: t runs 0..1 through the shot, clock is seconds since the film began.
 function frameOf(plan, shot, t, clock, last) {
   const { move, dirSign: d } = shot, p = glide(t, last), scroll = lerp(shot.scroll[0], shot.scroll[1], p);
@@ -108,7 +113,7 @@ function frameOf(plan, shot, t, clock, last) {
   const w = 2 * Math.PI * clock, h = plan.handheld ? 1 : 0;
   return {
     W: plan.W, H: plan.H, page: `/page/${shot.page}.png`, screen: shot.screen, scroll: scroll * VIEW,
-    fov: 36, tilt: 6, pitch: 'level', yaw: d * lerp(move.yaw[0], move.yaw[1], p), close: lerp(move.close[0], move.close[1], p),
+    fov: 36, tilt: 6, pitch: 'level', yaw: d * lerp(move.yaw[0], move.yaw[1], p), close: lerp(...closeOf(shot), p),
     aim, focus, N: shot.f || move.f,
     videos: shot.videos.map((v) => ({ x: v.x, y: v.y, w: v.w, h: v.h, key: v.key && `/video/${shot.n}/${v.vi}/key.png`, url: `/video/${shot.n}/${v.vi}/${1 + Math.floor(t * shot.seconds * plan.fps) % v.count}.jpg` })),
     shake: [h * 0.04 * (Math.sin(w * 0.31 + 1) + 0.4 * Math.sin(w * 0.83 + 2)), h * 0.03 * (Math.sin(w * 0.37 + 4) + 0.4 * Math.sin(w * 0.97)), h * 0.02 * Math.sin(w * 0.23 + 3)],

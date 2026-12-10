@@ -63,7 +63,9 @@ Write the plan as `film.json`, one line per shot, before rendering anything:
 
 `scroll` is how far down the page the screen is, in screens; `[from, to]` scrolls during the shot. `on` is what the
 camera looks at, as the capture listed it: `[across, screens down the page]`. The camera gets as near to it as it can
-while the screen still fills the frame.
+while the screen still fills the frame. `close` (0.3 very near to 1 the whole screen) sets how near the camera gets:
+where a push-in ends, where a pull-out starts, or the distance of a move that holds one. Use it when the move's own
+distance crops what the shot is about.
 
 | Move | What the camera does | Use it for |
 |---|---|---|
