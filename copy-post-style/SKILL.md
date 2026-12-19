@@ -131,13 +131,13 @@ line breaks differently), and text too small to read in a feed.
 | Kind | Size | What each place does to it |
 |---|---|---|
 | OG image | 1200×630 (1.91:1); `--scale 2` gives 2400×1260 for fine detail | Shown small, often under 400 px wide. X's large card is 2:1, so about 15 px may go from the top and the bottom. Keep it under 5 MB. Some places lay the page title under or over the bottom edge: nothing important in the bottom corners. |
-| X header | 1500×500 (3:1) | Up to 60 px may be cropped at the top and at the bottom. The profile photo covers the bottom left: on X's web layout it is about 23% of the header's width, starts about 3% from the left edge and reaches about a third of the way up. X documents none of that, and phones differ, so keep the left third of the bottom half empty. JPG or PNG. |
+| X header | 3000×1200 (5:2; at least 1500×600) | Keep text and logos inside x 480–1740, y 380–830 on 3000×1200: clear of the status bar at the top, the profile photo at the bottom left and the buttons at the top right. JPG or PNG. |
 | Post | 1080×1350 (4:5) for most feeds, 1080×1080, or 1600×900 | Read on a phone at about 360 px wide. A 4:5 image takes the most room in a feed. |
 
 Text meant to be read is at least 28 px on a 1200 px wide frame (35 px at 1500, 25 px at 1080). A credit line or
 fine print can be smaller.
 
-One reference can dress a whole set: the same card built at 1200×630, 1500×500 and 1080×1350. Re-fit the layout for
+One reference can dress a whole set: the same card built at 1200×630, 3000×1200 and 1080×1350. Re-fit the layout for
 each frame from the shares; don't stretch one into another. A header usually carries far fewer words than an OG image.
 
 ## 6. Check
