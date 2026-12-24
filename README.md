@@ -1,11 +1,16 @@
-# Claude skills for social media design, by posts.design
+# Claude skills for social media post design and product launch videos, by posts.design
 
-Free skills for making social posts and launch assets, built to avoid the AI slop look. They start from something
-real: a post you like, your website or your own video.
+Free skills for social media post design and launch assets, built to avoid AI slop. They start from something real: a
+post you like, your website or your own video.
 
 Not a designer? Start with [copy-post-style](#copy-post-style). Give your agent a reference post and it builds yours in
 that style, with your words, colours and logo, as a PNG and an editable HTML page. You can find one on
 [posts.design](https://posts.design), a gallery of 5,000+ real social posts from 1,000+ brands, free to browse.
+
+Working on a product launch video? [make-video-mockup](#make-video-mockup) films your website on a laptop,
+[rebuild-video](#rebuild-video) turns a video you made into editable code, and [layered-sound](#layered-sound) scores a
+video with your own music. To plan or make a new launch video, use `launch-video-direction` and `remake-video` in
+[posts-design/mcp](https://github.com/posts-design/mcp). Both need a posts.design account.
 
 Each skill is a folder with a `SKILL.md` that Claude Code, Codex and other agents that read skills can follow. They work
 on their own, with no account.
