@@ -16,7 +16,7 @@
 //   f        the lens opening, when the move's own is too soft or too sharp
 // The camera is steady. "handheld": true at the top level adds a faint, slow sway. Needs ffmpeg for render.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -80,10 +80,12 @@ function readPlan() {
     // the page's videos this shot can see, each cut into frames at the film's rate: 8 seconds from where the video
     // first has something in it (many open on a blank card), then it loops
     const videos = (side.videos || []).map((v, vi) => ({ ...v, vi })).filter((v) => v.y + v.h > Math.min(...scroll) * VIEW && v.y < (Math.max(...scroll) + 1) * VIEW).map((v) => {
-      const dir = join(file + '.videos', `${v.vi}-${fps}fps`), w = Math.round(v.w) * 2, h = Math.round(v.h) * 2;
-      if (!existsSync(dir)) {
-        mkdirSync(dir, { recursive: true });
-        spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(busyFrom(join(file + '.videos', v.file))), '-t', '8', '-i', join(file + '.videos', v.file), '-vf', `fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-q:v', '4', join(dir, '%d.jpg')]);
+      const dir = join(file + '.videos', `${v.vi}-${fps}fps`), video = join(file + '.videos', v.file), w = Math.round(v.w) * 2, h = Math.round(v.h) * 2;
+      // frames are kept between runs until the page is captured again, which writes its videos anew
+      const cut = statSync(join(dir, '1.jpg'), { throwIfNoEntry: false }), saved = statSync(video, { throwIfNoEntry: false });
+      if (!cut || saved?.mtimeMs > cut.mtimeMs) {
+        rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+        spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(busyFrom(video)), '-t', '8', '-i', video, '-vf', `fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-q:v', '4', join(dir, '%d.jpg')]);
       }
       const key = join(file + '.videos', `${v.vi}-key.png`);
       return { ...v, dir, key: existsSync(key) && key, count: readdirSync(dir).length };
